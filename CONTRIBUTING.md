@@ -149,3 +149,5 @@ PRs target `master` and are squash-merged, keeping its history linear — one re
 - No commented-out code; no secret/credential in commits
 
 Please check existing issues and PRs before opening a new one to avoid duplicates.
+
+<!-- required-check verification probe: reverted immediately after the check ran -->
