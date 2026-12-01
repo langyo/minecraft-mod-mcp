@@ -16,11 +16,12 @@
 ## 1. Branch model
 
 - `master` — the only long-lived branch. **Protected since 2026-09-03**: PRs
-  are required (0 approvals — self-merge is fine), the `lint` check is
+  are required (0 approvals — self-merge is fine), the `lint` check plus the
+  five build checks (`Build Common` and `Build (JDK 8/17/21/25)`) are
   required, force-pushes/deletions are blocked for everyone including the
-  maintainer, and the repo only offers squash merge. Every `master` commit is
-  therefore one reviewed, gitmoji-formatted change — same model as the
-  Celestia workspace (their §5).
+  maintainer, merged head branches are deleted automatically, and the repo
+  only offers squash merge. Every `master` commit is therefore one reviewed,
+  gitmoji-formatted change — same model as the Celestia workspace (their §5).
 - `dev` — **retired on 2026-09-03** (branch deleted). Before deletion,
   `master` was fast-forwarded to the final `dev` tip, so no history was lost.
   Do not recreate `dev`; old `dev`-based local branches should be rebased onto
@@ -78,7 +79,8 @@
 5. **Push** the branch, **open a PR against `master`** (via `gh pr create`)
    with a compliant title and a filled-in PR template.
 6. **Merge** once required checks are green: **squash merge**, subject = PR
-   title, then **delete the branch**.
+   title. The head branch is deleted automatically (delete-branch-on-merge is
+   enabled).
 7. **PR economy**: bundle one coherent feature/fix wave per PR; do not open a
    separate PR per trivial tweak. Small PRs are fine for urgent hotfixes or
    when nothing else is pending.
