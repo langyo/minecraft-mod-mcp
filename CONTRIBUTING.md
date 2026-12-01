@@ -137,7 +137,7 @@ Use the [Feature Request](https://github.com/langyo/minecraft-mod-mcp/issues/new
 5. Open a PR against `master` using the [PR template](https://github.com/langyo/minecraft-mod-mcp/blob/master/.github/PULL_REQUEST_TEMPLATE.md), with the title in the commit format above
 6. Once checks pass, the PR is **squash-merged** into `master` and the branch deleted
 
-PRs target `master` and are squash-merged, keeping its history linear — one reviewed, gitmoji-formatted commit per change. The `master` branch is protected: PRs are required (0 approvals — self-merge is fine), the required checks (`lint` plus `Build Common` and the four `Build (JDK …)` matrix jobs) must pass, and force-pushes/deletions are blocked for everyone. Merged head branches are deleted automatically.
+PRs target `master` and are squash-merged, keeping its history linear — one reviewed, gitmoji-formatted commit per change. The `master` branch is protected by the `protect-master` repository ruleset: PRs are required (0 approvals — self-merge is fine), the required checks (`lint` plus `Build Common` and the four `Build (JDK …)` matrix jobs) must pass on a branch that is up to date with `master` (`gh pr update-branch <n>` if `master` moved), and force-pushes/deletions are blocked for everyone. Merged head branches are deleted automatically.
 
 > **Since 2026-09-03** all changes land through squash-merged PRs into `master`, including maintainer and agent changes. The former `dev` integration branch is retired (its history lives on in `master`, which was fast-forwarded to the final `dev` tip before deletion).
 
