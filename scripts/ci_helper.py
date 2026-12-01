@@ -1237,29 +1237,31 @@ def capture_screenshot(mod_url, attempts=2, timeout=90):
 
 
 def capture_rendered_frame(mod_url, attempts=30, interval=3.0):
-    """Capture a frame once the world is on screen, polling until it is.
+    """Capture a frame, re-capturing while the check still fails.
 
-    The player entity answers seconds before the first terrain reaches the
-    screen on llvmpipe: the capture stays a single flat colour while the
-    chunk sections are still being built and uploaded. 1.20.4-forge sampled
-    one colour about six seconds after "Player joined the game" on one run
-    and 1501 colours on the next at a near-identical offset, so the fixed
-    delay after wait_for_player flipped with runner load.
-    Poll instead; the check itself is unchanged, so a frame that never gains
-    content still fails when the attempts run out.
+    1.20.4-forge sampled one flat colour about six seconds after "Player
+    joined the game" on one run and 1501 colours on the next at a
+    near-identical offset, so the single capture after wait_for_player sits
+    on the edge of whatever that lane is still waiting for. No later capture
+    was ever taken, so whether the flat frame was still loading is
+    unverified; re-capturing until the frame passes tests that directly, and
+    the per-capture log lines record on which capture it did. The check
+    itself is unchanged, so a frame that never passes still fails when the
+    attempts run out.
 
     Returns (png_data, ok, detail, attempt).
     """
+    attempts = max(1, attempts)
     png, ok, detail = None, False, "no capture"
     for attempt in range(1, attempts + 1):
         png = capture_screenshot(mod_url)
         ok, detail = verify_screenshot(png, min_size_kb=1)
         if ok:
             return png, True, f"{detail} (capture {attempt})", attempt
-        _log(f"    capture {attempt}/{attempts}: {detail} - world not on screen yet")
+        _log(f"    capture {attempt}/{attempts}: {detail}")
         if attempt < attempts:
             time.sleep(interval)
-    return png, False, f"{detail} - still blank after {attempts} captures", attempts
+    return png, False, f"{detail} (after {attempts} captures)", attempts
 
 
 def run_smoke_test(mc_ver, loader, jdk_ver, mod_jar, headless=True, world_name=None, timeout=300):
