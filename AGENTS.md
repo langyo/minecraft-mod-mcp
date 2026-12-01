@@ -15,13 +15,16 @@
 
 ## 1. Branch model
 
-- `master` — the only long-lived branch. **Protected since 2026-09-03**: PRs
-  are required (0 approvals — self-merge is fine), the `lint` check plus the
-  five build checks (`Build Common` and `Build (JDK 8/17/21/25)`) are
-  required, force-pushes/deletions are blocked for everyone including the
-  maintainer, merged head branches are deleted automatically, and the repo
-  only offers squash merge. Every `master` commit is therefore one reviewed,
-  gitmoji-formatted change — same model as the Celestia workspace (their §5).
+- `master` — the only long-lived branch. **Protected since 2026-09-03; since
+  2026-12-01 via the `protect-master` repository ruleset** (no bypass
+  actors): PRs are required (0 approvals — self-merge is fine), the `lint`
+  check plus the five build checks (`Build Common` and
+  `Build (JDK 8/17/21/25)`) are required against a branch that is up to date
+  with `master`, force-pushes/deletions are blocked for everyone including
+  the maintainer, merged head branches are deleted automatically, and the
+  repo only offers squash merge. Every `master` commit is therefore one
+  reviewed, gitmoji-formatted change — same model as the Celestia workspace
+  (their §5).
 - `dev` — **retired on 2026-09-03** (branch deleted). Before deletion,
   `master` was fast-forwarded to the final `dev` tip, so no history was lost.
   Do not recreate `dev`; old `dev`-based local branches should be rebased onto
@@ -80,7 +83,9 @@
    with a compliant title and a filled-in PR template.
 6. **Merge** once required checks are green: **squash merge**, subject = PR
    title. The head branch is deleted automatically (delete-branch-on-merge is
-   enabled).
+   enabled). If `master` moved while the PR was open, update the branch first
+   (`gh pr update-branch <n>`): the ruleset requires the branch to be up to
+   date, so the checks must re-run on the updated head.
 7. **PR economy**: bundle one coherent feature/fix wave per PR; do not open a
    separate PR per trivial tweak. Small PRs are fine for urgent hotfixes or
    when nothing else is pending.
@@ -148,7 +153,8 @@
 - **What runs where**: on PRs to `master` — the build matrix (`ci.yml`) plus
   the fast commit/PR-title lint (`commit-lint.yml`). On `push` to `master` —
   the full pipeline including smoke/screenshot/E2E tests, plus the
-  push-format guard.
+  push-format guard. All six PR checks are required by the `protect-master`
+  ruleset, and the branch must be up to date with `master` before merging.
 - **CI is a gate for code failures, not a tea ceremony**: for docs/config-only
   changes you may merge once the lint check is green and the relevant code
   checks pass, without waiting out the full Windows build matrix — record the
