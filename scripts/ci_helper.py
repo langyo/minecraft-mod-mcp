@@ -1184,12 +1184,7 @@ def era_launch_flags(mc_ver, loader, world_name=None):
     # Letting FML open its (working, GLFW-based) early window lets Render
     # Pearl adopt that context instead. Older lanes keep the original flags.
     renderpearl = loader in ("forge", "neoforge") and vtuple >= (26, 3)
-    # AWT-headless applies only where it was proven green: the 26.1/26.2
-    # lanes pass with it, while on the 1.x lanes it blanked the captured
-    # framebuffer (1.20.4-forge sampled a single colour in-world with it,
-    # and captured a real frame without it in the previous pipeline) - so
-    # the 1.x lanes launch without it and rely on disableEarlyDisplay.
-    if vtuple >= (26, 1) and not renderpearl:
+    if vtuple >= (1, 13) and not renderpearl:
         parts.append("-Djava.awt.headless=true")
     # Forge >= 1.20.5 and NeoForge >= 20.6 open an early GL window that
     # times out under Xvfb/llvmpipe ("Timed out trying to setup the Game
@@ -1240,6 +1235,31 @@ def capture_screenshot(mod_url, attempts=2, timeout=90):
             time.sleep(5)
     raise last
 
+
+def capture_rendered_frame(mod_url, attempts=30, interval=3.0):
+    """Capture a frame once the world is on screen, polling until it is.
+
+    The player entity answers seconds before the first terrain reaches the
+    screen on llvmpipe: the capture stays a single flat colour while the
+    chunk sections are still being built and uploaded. 1.20.4-forge sampled
+    one colour about six seconds after "Player joined the game" on one run
+    and 1501 colours on the next at a near-identical offset, so the fixed
+    delay after wait_for_player flipped with runner load.
+    Poll instead; the check itself is unchanged, so a frame that never gains
+    content still fails when the attempts run out.
+
+    Returns (png_data, ok, detail, attempt).
+    """
+    png, ok, detail = None, False, "no capture"
+    for attempt in range(1, attempts + 1):
+        png = capture_screenshot(mod_url)
+        ok, detail = verify_screenshot(png, min_size_kb=1)
+        if ok:
+            return png, True, f"{detail} (capture {attempt})", attempt
+        _log(f"    capture {attempt}/{attempts}: {detail} - world not on screen yet")
+        if attempt < attempts:
+            time.sleep(interval)
+    return png, False, f"{detail} - still blank after {attempts} captures", attempts
 
 
 def run_smoke_test(mc_ver, loader, jdk_ver, mod_jar, headless=True, world_name=None, timeout=300):
@@ -1416,8 +1436,7 @@ def run_smoke_test(mc_ver, loader, jdk_ver, mod_jar, headless=True, world_name=N
                                  "detail": "capture not implemented for this renderer era"}
     else:
         try:
-            png_data = capture_screenshot(mod_url)
-            ok, detail = verify_screenshot(png_data, min_size_kb=1)
+            png_data, ok, detail, _ = capture_rendered_frame(mod_url)
             results["screenshot"] = {"passed": ok, "detail": detail}
             if ok:
                 ss_path = SCREENSHOT_DIR / f"{mc_ver}_{loader}_{int(time.time())}.png"
@@ -1662,8 +1681,7 @@ def main():
                 wait_for_player(mod_url, timeout_s=120)
             else:
                 time.sleep(15)
-            png = capture_screenshot(mod_url)
-            ok, detail = verify_screenshot(png)
+            png, ok, detail, _ = capture_rendered_frame(mod_url)
             print(f"SCREENSHOT: {'PASS' if ok else 'FAIL'} - {detail}")
             ss_path = SCREENSHOT_DIR / f"ref_ci_{args.mc_ver}_{args.loader}.png"
             ss_path.parent.mkdir(parents=True, exist_ok=True)
