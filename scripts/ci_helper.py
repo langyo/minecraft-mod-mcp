@@ -1236,6 +1236,33 @@ def capture_screenshot(mod_url, attempts=2, timeout=90):
     raise last
 
 
+def capture_rendered_frame(mod_url, attempts=30, interval=3.0):
+    """Capture a frame, re-capturing while the check still fails.
+
+    1.20.4-forge sampled one flat colour about six seconds after "Player
+    joined the game" on one run and 1501 colours on the next at a
+    near-identical offset, so the single capture after wait_for_player sits
+    on the edge of whatever that lane is still waiting for. No later capture
+    was ever taken, so whether the flat frame was still loading is
+    unverified; re-capturing until the frame passes tests that directly, and
+    the per-capture log lines record on which capture it did. The check
+    itself is unchanged, so a frame that never passes still fails when the
+    attempts run out.
+
+    Returns (png_data, ok, detail, attempt).
+    """
+    attempts = max(1, attempts)
+    png, ok, detail = None, False, "no capture"
+    for attempt in range(1, attempts + 1):
+        png = capture_screenshot(mod_url)
+        ok, detail = verify_screenshot(png, min_size_kb=1)
+        if ok:
+            return png, True, f"{detail} (capture {attempt})", attempt
+        _log(f"    capture {attempt}/{attempts}: {detail}")
+        if attempt < attempts:
+            time.sleep(interval)
+    return png, False, f"{detail} (after {attempts} captures)", attempts
+
 
 def run_smoke_test(mc_ver, loader, jdk_ver, mod_jar, headless=True, world_name=None, timeout=300):
     """Run a full smoke test: launch MC, test APIs, verify screenshot.
@@ -1411,8 +1438,7 @@ def run_smoke_test(mc_ver, loader, jdk_ver, mod_jar, headless=True, world_name=N
                                  "detail": "capture not implemented for this renderer era"}
     else:
         try:
-            png_data = capture_screenshot(mod_url)
-            ok, detail = verify_screenshot(png_data, min_size_kb=1)
+            png_data, ok, detail, _ = capture_rendered_frame(mod_url)
             results["screenshot"] = {"passed": ok, "detail": detail}
             if ok:
                 ss_path = SCREENSHOT_DIR / f"{mc_ver}_{loader}_{int(time.time())}.png"
@@ -1657,8 +1683,7 @@ def main():
                 wait_for_player(mod_url, timeout_s=120)
             else:
                 time.sleep(15)
-            png = capture_screenshot(mod_url)
-            ok, detail = verify_screenshot(png)
+            png, ok, detail, _ = capture_rendered_frame(mod_url)
             print(f"SCREENSHOT: {'PASS' if ok else 'FAIL'} - {detail}")
             ss_path = SCREENSHOT_DIR / f"ref_ci_{args.mc_ver}_{args.loader}.png"
             ss_path.parent.mkdir(parents=True, exist_ok=True)
