@@ -90,7 +90,7 @@ All commit subjects and PR titles follow one format:
 - **Gitmoji** — from the [gitmoji.dev](https://gitmoji.dev) canonical set (e.g. `✨` new feature, `🐛` bugfix, `📝` docs, `🔧` config, `👷` CI), followed by exactly one space
 - **Summary** — one plain English sentence: capitalized, ends with exactly one `.`, no CJK, **no conventional-commit prefix** (`feat:`, `fix:`, …), **no `Topic phrase:` colon-prefix shape**, **no version number**, **no filler**; detailed context belongs in the commit body
 - **PR titles follow the same rule** — PRs are squash-merged into `master`, so the PR title becomes the permanent commit subject
-- `Revert "..."` subjects (from `git revert`) and squash suffixes ` (#123)` are exempt
+- `Revert "..."` subjects (from `git revert`) are exempt; squash suffixes ` (#123)` are allowed but count toward the 100-character limit, so keep PR titles to 93 characters — the PR lint checks the title with its suffix
 
 Examples:
 
@@ -106,6 +106,7 @@ Check before pushing:
 
 ```bash
 just lint-commits   # validates origin/master..HEAD
+python scripts/commit_lint.py --subject "<PR title>" --pr-number 123   # a PR title as the squash merge lands it
 ```
 
 CI enforces the same rules on every PR title and on every new commit pushed to `master`, merge-commit subjects included — master is squash-merge only (see `scripts/commit_lint.py`). AI coding agents must additionally follow [AGENTS.md](AGENTS.md).

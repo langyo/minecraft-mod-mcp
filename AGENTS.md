@@ -48,7 +48,10 @@
   *becomes* the permanent `master` commit subject, so it is the single most
   important line you will write.
 - `Revert "..."` subjects produced by `git revert` are exempt.
-- Squash-merge suffix ` (#123)` is allowed.
+- Squash-merge suffix ` (#123)` is allowed, but it counts toward the
+  100-character limit on `master`: keep PR titles to 93 characters. The PR
+  lint checks the title with its suffix (`--pr-number`), so a title that
+  passes it also passes the master push guard.
 - **Exception (repo convention):** development commits on feature branches may
   use conventional-commit prefixes for internal clarity — they are squashed
   away at merge time anyway. Gitmoji format is still preferred everywhere.
@@ -167,6 +170,7 @@
 just lint-commits                     # validate origin/master..HEAD
 just lint-commits v0.2.0..master      # validate any range
 python scripts/commit_lint.py --subject "✨ Add a new tool."   # one subject
+python scripts/commit_lint.py --subject "<PR title>" --pr-number 123   # a PR title as the squash merge lands it
 ```
 
 ## 9. Deliberately NOT adopted from the Celestia workspace rules

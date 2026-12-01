@@ -5,11 +5,14 @@ name: Commit & PR Lint
 #
 #     <gitmoji> <Capitalized English one-sentence summary ending with a period.>
 #
-# - pull_request: validates the PR title — with squash merge it becomes the
-#   permanent master commit subject.
+# - pull_request: validates the PR title as the squash merge lands it on
+#   master, i.e. with the ` (#N)` suffix, which counts toward the
+#   100-character limit — it becomes the permanent master commit subject.
 # - push (master): validates every new commit, merge-commit subjects included.
 #   master is squash-merge only, so a merge commit landing here means someone
 #   bypassed the PR flow — the linter rejects `Merge branch ...` subjects.
+#   After a force push the range's left side is gone; the linter then checks
+#   the pushed tip instead of failing on the unresolved range.
 # `Revert "..."` subjects are exempt; squash suffix ` (#N)` is allowed.
 
 on:
@@ -39,7 +42,8 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python scripts/commit_lint.py --subject "$PR_TITLE"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scripts/commit_lint.py --subject "$PR_TITLE" --pr-number "$PR_NUMBER"
 
       - name: Lint pushed commits (master)
         if: github.event_name == 'push'
