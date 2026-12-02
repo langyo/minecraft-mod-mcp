@@ -2,7 +2,7 @@
 
 import os
 
-from version_config import FG_ERAS, get_fg_era
+from version_config import FG_ERAS, JAVA_WEBSOCKET_VERSION, get_fg_era
 from netsec import safe_join
 
 from .gradle import maven_local_depth
@@ -51,7 +51,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
-    compile "org.java-websocket:Java-WebSocket:1.5.4"
+    compile "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
     compile 'net.java.dev.jna:jna:5.15.0'
     compile 'net.java.dev.jna:jna-platform:5.15.0'
 }}
@@ -107,7 +107,7 @@ repositories {{
 sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
-    compile "org.java-websocket:Java-WebSocket:1.5.4"
+    compile "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
 }}
 
 jar {{
@@ -178,7 +178,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    compile "org.java-websocket:Java-WebSocket:1.5.4"
+    compile "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
 }}
 """
     with open(safe_join(path, "build.gradle"), "w") as f:
@@ -238,7 +238,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
 }}
 """
     with open(safe_join(path, "build.gradle"), "w") as f:
@@ -295,7 +295,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -359,7 +359,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+    implementation 'org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}'
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -426,7 +426,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     implementation minecraft.dependency('net.minecraftforge:forge:{forge_ver}')
-    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+    implementation 'org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}'
 }}
 
 tasks.withType(JavaCompile).configureEach {{

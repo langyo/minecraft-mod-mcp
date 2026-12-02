@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '7.0.40'
 }
 
-version = '0.4.38'
+version = '0.4.39'
 group = 'xyz.langyo'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -37,7 +37,7 @@ sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {
     implementation minecraft.dependency('net.minecraftforge:forge:26.1.2-64.1.5')
-    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+    implementation 'org.java-websocket:Java-WebSocket:1.6.0'
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -2,7 +2,7 @@ plugins {
     id "fabric-loom" version "1.0-SNAPSHOT"
 }
 
-version = "0.4.38"
+version = "0.4.39"
 group = "xyz.langyo"
 
 sourceCompatibility = "17"
@@ -22,5 +22,5 @@ dependencies {
     minecraft "com.mojang:minecraft:1.18"
     mappings "net.fabricmc:yarn:1.18+build.1:v2"
     modImplementation "net.fabricmc:fabric-loader:0.14.9"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation "org.java-websocket:Java-WebSocket:1.6.0"
 }

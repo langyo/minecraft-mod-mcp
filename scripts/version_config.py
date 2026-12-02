@@ -19,6 +19,12 @@ import os
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODS_DIR = os.path.join(BASE_DIR, "packages", "mods")
 
+# WebSocket bridge dependency declared by every mod build.gradle template
+# (scripts/modgen/*.py). Swept 1.5.4 -> 1.6.0 on 2026-12-02: the 1.6.0 jar
+# carries the same bytecode as 1.5.4 (Java 7 class files, one ignored
+# module-info.class), so the JDK 8 legacy lanes are unaffected.
+JAVA_WEBSOCKET_VERSION = "1.6.0"
+
 # ============================================================
 # FG ERA DEFINITIONS (structural, not per-version)
 # ============================================================

@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from netsec import safe_join  # noqa: E402
+from version_config import JAVA_WEBSOCKET_VERSION  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -313,7 +314,7 @@ tasks.jar {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
-''')
+'''.replace("Java-WebSocket:1.5.4", f"Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"))
     log("  PASS: Dual-mod build configured", G); return True
 
 

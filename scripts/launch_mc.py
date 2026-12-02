@@ -21,6 +21,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from netsec import safe_join, safe_urlopen  # noqa: E402
+from version_config import JAVA_WEBSOCKET_VERSION  # noqa: E402
 
 MC_DIR = os.path.join(
     os.environ.get("APPDATA", os.path.expanduser("~")),
@@ -1276,7 +1277,7 @@ def main():
                     # Deploy deps
                     gradle_cache = os.path.join(os.path.expanduser("~"), ".gradle", "caches", "modules-2", "files-2.1")
                     for group, artifact, version in [
-                        ("org.java-websocket", "Java-WebSocket", "1.5.4"),
+                        ("org.java-websocket", "Java-WebSocket", JAVA_WEBSOCKET_VERSION),
                         ("net.java.dev.jna", "jna", "5.15.0"),
                         ("net.java.dev.jna", "jna-platform", "5.15.0"),
                     ]:
@@ -1337,11 +1338,12 @@ def main():
     game_args = build_game_args(vj, version_name, mc_dir, args.username)
 
     ws_jar = os.path.join(mc_dir, "libraries", "org", "java-websocket",
-                           "Java-WebSocket", "1.5.4", "Java-WebSocket-1.5.4.jar")
+                           "Java-WebSocket", JAVA_WEBSOCKET_VERSION,
+                           f"Java-WebSocket-{JAVA_WEBSOCKET_VERSION}.jar")
     if not os.path.isfile(ws_jar):
         gradle_cache = os.path.join(os.path.expanduser("~"), ".gradle", "caches",
                                      "modules-2", "files-2.1", "org.java-websocket",
-                                     "Java-WebSocket", "1.5.4")
+                                     "Java-WebSocket", JAVA_WEBSOCKET_VERSION)
         if os.path.isdir(gradle_cache):
             for root, dirs, files in os.walk(gradle_cache):
                 for f in files:
