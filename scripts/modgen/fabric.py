@@ -125,7 +125,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 dependencies {{
     minecraft "com.mojang:minecraft:{mc}"
     implementation "net.fabricmc:fabric-loader:{loader_ver}"
-    implementation "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    implementation("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 """
     else:
@@ -151,7 +151,7 @@ dependencies {{
     minecraft "com.mojang:minecraft:{mc}"
     mappings "net.fabricmc:yarn:{yarn}{yarn_suffix}"
     {mod_cfg} "net.fabricmc:fabric-loader:{loader_ver}"
-    implementation "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    implementation("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 """
     with open(safe_join(path, "build.gradle"), "w") as f:

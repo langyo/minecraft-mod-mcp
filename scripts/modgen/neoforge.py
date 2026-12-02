@@ -62,7 +62,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "{nf_group}:{nf_ver}"
-    implementation 'org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}'
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -111,7 +111,7 @@ repositories {{
 sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
-    implementation 'org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}'
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
 }}
 
 neoForge {{

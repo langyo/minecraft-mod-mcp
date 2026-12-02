@@ -51,7 +51,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
-    compile "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    compile("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
     compile 'net.java.dev.jna:jna:5.15.0'
     compile 'net.java.dev.jna:jna-platform:5.15.0'
 }}
@@ -107,7 +107,7 @@ repositories {{
 sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
-    compile "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    compile("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 
 jar {{
@@ -178,7 +178,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    compile "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    compile("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 """
     with open(safe_join(path, "build.gradle"), "w") as f:
@@ -238,7 +238,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    implementation "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    implementation("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 """
     with open(safe_join(path, "build.gradle"), "w") as f:
@@ -295,7 +295,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    implementation "org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}"
+    implementation("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -359,7 +359,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
-    implementation 'org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}'
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -426,7 +426,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     implementation minecraft.dependency('net.minecraftforge:forge:{forge_ver}')
-    implementation 'org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}'
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
 }}
 
 tasks.withType(JavaCompile).configureEach {{

@@ -23,5 +23,5 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 dependencies {
     minecraft "com.mojang:minecraft:26.2"
     implementation "net.fabricmc:fabric-loader:0.20.1"
-    implementation "org.java-websocket:Java-WebSocket:1.6.0"
+    implementation("org.java-websocket:Java-WebSocket:1.6.0") { exclude group: "org.slf4j" }
 }
