@@ -25,7 +25,7 @@ dependencies {
 }
 
 neoForge {
-    version = "26.3.0.118"
+    version = "26.3.0.119"
     runs {
         configureEach {
             gameDirectory = project.file('run')

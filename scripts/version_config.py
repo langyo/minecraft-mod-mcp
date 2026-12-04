@@ -158,6 +158,7 @@ ALL_VERSIONS = {
     # the 26.3 NeoForge line to 26.3.0.117.
     # 2026-11-26 sweep: the 26.3 NeoForge line moved to 26.3.0.118.
     # 2026-11-27 sweep: the 1.21.1 NeoForge line moved to 21.1.268.
+    # 2026-12-03 sweep: the 26.3 NeoForge line moved to 26.3.0.119.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -437,9 +438,18 @@ ALL_VERSIONS = {
     # and 1.20.6 50.2.15 likewise), every other NeoForge line, fabric
     # loader 0.20.1, every yarn pin, FG7 7.0.41-but-7.0.40-still-suffices
     # and MDG 2.0.148-but-2.0.147-still-suffices — is current.
+    # 2026-12-03 sweep: the 26.3 NeoForge pin moved to 26.3.0.119 (newest
+    # stable at re-check; re-adds *_DIG abilities #3746). Everything else
+    # in the tracked wave — MC latest release still 26.3 (26.4-pre-3
+    # pre-release only), every Forge recommended pin (26.2 65.1.6 / 26.1.2
+    # 64.1.6 / 1.21.11 61.2.5 / 1.21.1 52.1.21 / 1.20.6 50.2.15 / 1.20.1
+    # 47.4.29 are latest-only, not yet recommended), every other NeoForge
+    # line, fabric loader 0.20.1, every yarn pin, FG7
+    # 7.0.41-but-7.0.40-still-suffices and MDG
+    # 2.0.149-but-2.0.147-still-suffices — is current.
     "26.3":   {"forge": "26.3-66.1.9",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.3",
                "version_id": "26.3-forge-66.1.9",
-               "neoforge": "26.3.0.118", "mdg": "2.0.147",
+               "neoforge": "26.3.0.119", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
 }
 
