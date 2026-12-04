@@ -38,7 +38,7 @@ sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {
     minecraft "net.minecraftforge:forge:1.17.1-37.1.1"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation("org.java-websocket:Java-WebSocket:1.6.0") { exclude group: "org.slf4j" }
 }
 
 tasks.withType(JavaCompile).configureEach {

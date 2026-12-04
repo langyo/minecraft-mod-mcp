@@ -2,7 +2,7 @@
 
 import os
 
-from version_config import get_fabric_loom
+from version_config import JAVA_WEBSOCKET_VERSION, get_fabric_loom
 from netsec import safe_join
 
 from .gradle import _gradle_ver_for_fabric, maven_local_depth
@@ -125,7 +125,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 dependencies {{
     minecraft "com.mojang:minecraft:{mc}"
     implementation "net.fabricmc:fabric-loader:{loader_ver}"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 """
     else:
@@ -151,7 +151,7 @@ dependencies {{
     minecraft "com.mojang:minecraft:{mc}"
     mappings "net.fabricmc:yarn:{yarn}{yarn_suffix}"
     {mod_cfg} "net.fabricmc:fabric-loader:{loader_ver}"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") { exclude group: "org.slf4j" }
 }}
 """
     with open(safe_join(path, "build.gradle"), "w") as f:

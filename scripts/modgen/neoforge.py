@@ -2,7 +2,7 @@
 
 import os
 
-from version_config import FG_ERAS
+from version_config import FG_ERAS, JAVA_WEBSOCKET_VERSION
 from netsec import safe_join
 
 from .gradle import maven_local_depth
@@ -62,7 +62,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "{nf_group}:{nf_ver}"
-    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -111,7 +111,7 @@ repositories {{
 sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
-    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
 }}
 
 neoForge {{

@@ -22,5 +22,5 @@ dependencies {
     minecraft "com.mojang:minecraft:1.17.1"
     mappings "net.fabricmc:yarn:1.17.1+build.65:v2"
     modImplementation "net.fabricmc:fabric-loader:0.14.9"
-    implementation "org.java-websocket:Java-WebSocket:1.5.4"
+    implementation("org.java-websocket:Java-WebSocket:1.6.0") { exclude group: "org.slf4j" }
 }

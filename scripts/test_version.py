@@ -22,7 +22,9 @@ SERVER_JAR = ROOT / "build" / "libs" / "mcp-server-0.1.1.jar"
 MC_DIR = Path(os.environ.get("APPDATA", os.path.expanduser("~"))) / ".minecraft"
 
 sys.path.insert(0, str(SCRIPTS))
-from version_config import ALL_VERSIONS, get_loaders, get_fg_era, get_jdk_home, find_jdk17
+from version_config import (
+    ALL_VERSIONS, JAVA_WEBSOCKET_VERSION, find_jdk17, get_fg_era, get_jdk_home, get_loaders,
+)
 
 
 @dataclass
@@ -219,7 +221,7 @@ def _ensure_websocket_deps(mc_dir: Path, mc_version: str = "") -> list:
     import shutil as _shutil
     jars = []
     deps = [
-        ("org.java-websocket", "Java-WebSocket", "1.5.4"),
+        ("org.java-websocket", "Java-WebSocket", JAVA_WEBSOCKET_VERSION),
     ]
     mc_key = _resolve_mc_key(mc_version) if mc_version else ""
     era = get_fg_era(mc_key) if mc_key else None
