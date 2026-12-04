@@ -13,13 +13,16 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Node >=22.14.0 and npm >=11.5.1 required for trusted publishing (OIDC).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+          # setup-node caches the npm store automatically once a package.json
+          # declares `packageManager`; a poisoned cache could leak the OIDC token.
+          package-manager-cache: false
 
       - name: Upgrade npm for trusted publishing
         run: npm install -g npm@latest

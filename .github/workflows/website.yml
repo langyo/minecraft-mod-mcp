@@ -42,20 +42,20 @@ jobs:
       run:
         working-directory: docs/website
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # @vueuse/core 15 requires node >=22; vite 8 requires >=20.19.
           node-version: 22
           cache: 'pnpm'
           cache-dependency-path: docs/website/pnpm-lock.yaml
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -86,13 +86,14 @@ jobs:
       - name: Generate favicons & copy assets
         run: python3 scripts/build.py --skip-deps --skip-typecheck --skip-vite
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         with:
           path: docs/website/dist
+          include-hidden-files: true
 
   deploy:
     name: Deploy to GitHub Pages
@@ -104,4 +105,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
