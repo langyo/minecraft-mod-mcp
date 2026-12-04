@@ -5,6 +5,8 @@ import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
@@ -1168,32 +1170,47 @@ public final class ScreenshotHelper {
         return 0f;
     }
 
+    /**
+     * Runtime names of {@code Minecraft.getMainRenderTarget()}, tried in order.
+     * Forge renames it per mapping era: SRG {@code m_91385_} for 1.17.1-1.20.4
+     * production (the same id in every official mapping of that range), Mojang
+     * names from 1.20.5 on, and Fabric's intermediary {@code method_1522} in
+     * production. One list keeps the lookup in one place.
+     */
+    private static final String[] MAIN_RENDER_TARGET_GETTERS = {"getMainRenderTarget", "m_91385_", "method_1522"};
+
     private static Object getMainRenderTarget(Object mc) {
-        // Production Fabric 1.21.x names this method_1522 and the field
-        // field_1689; the whole render target hierarchy is intermediary, so
-        // the return-type fallback below cannot recognise it by name either.
-        for (String name : new String[]{"getMainRenderTarget", "method_1522"}) {
+        // Without the SRG name every capture on Forge 1.17.1-1.20.4 fell through
+        // to the shape probes below, which is how blank frames were produced.
+        for (String name : MAIN_RENDER_TARGET_GETTERS) {
             try { return mc.getClass().getMethod(name).invoke(mc); } catch (Exception ignored) {}
         }
         Method discovered = ReflectionCache.getDiscoveredMethod("getMainRenderTarget");
         if (discovered != null) { try { discovered.setAccessible(true); return discovered.invoke(mc); } catch (Exception ignored) {} }
-        // Intermediary runtimes: the target's own class name is opaque, so
-        // accept the one non-primitive 0-arg accessor whose type carries the
-        // RenderTarget shape (framebuffer/colour-texture int fields).
+        // Named render target class: take the first 0-arg accessor whose return
+        // type is one. Every type-named candidate is tried here before any
+        // instance probe runs below, so a coincidental match cannot win against
+        // a real render target.
+        List<Method> accessors = new ArrayList<>();
         for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
             if (m.getParameterCount() == 0 && m.getReturnType() != void.class && !m.getReturnType().isPrimitive()) {
                 String rtName = m.getReturnType().getName();
                 if (rtName.contains("RenderTarget") || rtName.contains("Framebuffer") || rtName.contains("FrameBuffer")) {
                     try { m.setAccessible(true); return m.invoke(mc); } catch (Exception ignored) {}
                 }
-                // Opaque class name (intermediary): recognise the instance.
-                try {
-                    m.setAccessible(true);
-                    Object candidate = m.invoke(mc);
-                    if (isRenderTargetInstance(candidate)) return candidate;
-                } catch (Exception ignored) {}
+                accessors.add(m);
             }
         }
+        // Opaque class name (intermediary): recognise the instance.
+        for (Method m : accessors) {
+            try {
+                m.setAccessible(true);
+                Object candidate = m.invoke(mc);
+                if (isRenderTargetInstance(candidate)) return candidate;
+            } catch (Exception ignored) {}
+        }
+        ReflectionHelper.dbg("getMainRenderTarget: unresolved on " + mc.getClass().getName()
+                + " (no known name and no render-target-shaped accessor)");
         return null;
     }
 
@@ -1223,16 +1240,26 @@ public final class ScreenshotHelper {
 
     /**
      * Instance-level companion to {@link #isRenderTargetType}: accepts the
-     * type when one of its int fields is a live GL framebuffer name, which is
-     * what an intermediary RenderTarget holds.
+     * type when its int fields name both a live GL framebuffer and a live GL
+     * texture, which is what a pre-1.21.5 RenderTarget holds. One framebuffer
+     * name alone is not enough: an arbitrary object whose int field happened
+     * to equal a live name was accepted, and the capture then read an
+     * unrelated, empty FBO into a blank frame. Types carrying GpuTexture
+     * objects are recognised structurally instead (no GL liveness check).
      */
     private static boolean isRenderTargetInstance(Object candidate) {
         if (candidate == null) return false;
         if (isRenderTargetType(candidate.getClass())) return true;
+        boolean framebuffer = false, texture = false;
         for (Field f : ReflectionCache.getAllFields(candidate.getClass())) {
             if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != int.class) continue;
-            try { f.setAccessible(true); if (isFramebufferName(f.getInt(candidate))) return true; } catch (Exception ignored) {}
+            try {
+                f.setAccessible(true);
+                int value = f.getInt(candidate);
+                framebuffer |= isFramebufferName(value);
+                texture |= isTextureName(value);
+            } catch (Exception ignored) {}
         }
-        return false;
+        return framebuffer && texture;
     }
 }

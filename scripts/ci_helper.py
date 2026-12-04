@@ -26,6 +26,7 @@ import time
 import urllib.request
 import urllib.error
 import urllib.parse
+from collections import deque
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1120,6 +1121,9 @@ def _dump_game_diagnostics(reason, tail_lines=80):
     candidates = [
         GAME_DIR / "logs" / "mc-stderr.log",
         GAME_DIR / "logs" / "mc-stdout.log",
+        # The game's own log: the launcher files can be empty while latest.log
+        # still says what the game was doing.
+        GAME_DIR / "logs" / "latest.log",
         GAME_DIR / "mcp-launch-stderr.log",
         GAME_DIR / "mcp-launch-stdout.log",
     ]
@@ -1127,12 +1131,15 @@ def _dump_game_diagnostics(reason, tail_lines=80):
         if not path.is_file():
             continue
         try:
-            lines = path.read_text(errors="replace").splitlines()
+            # These logs can reach tens of MB on a long session; only the tail
+            # is printed, so never load the whole file.
+            with open(path, errors="replace") as fh:
+                lines = list(deque(fh, maxlen=tail_lines))
         except OSError:
             continue
         if not lines:
             continue
-        _log(f"    --- tail of {path.name} ({len(lines)} lines) ---")
+        _log(f"    --- tail of {path.name} (last {len(lines)} lines) ---")
         for line in lines[-tail_lines:]:
             _log(f"    {line.rstrip()[:220]}")
     # Crash reports and JVM hs_err logs live in the game dir (the run dir).
@@ -1241,13 +1248,14 @@ def capture_rendered_frame(mod_url, attempts=30, interval=3.0):
 
     1.20.4-forge sampled one flat colour about six seconds after "Player
     joined the game" on one run and 1501 colours on the next at a
-    near-identical offset, so the single capture after wait_for_player sits
-    on the edge of whatever that lane is still waiting for. No later capture
-    was ever taken, so whether the flat frame was still loading is
-    unverified; re-capturing until the frame passes tests that directly, and
-    the per-capture log lines record on which capture it did. The check
-    itself is unchanged, so a frame that never passes still fails when the
-    attempts run out.
+    near-identical offset, so the single capture after wait_for_player sat on
+    the edge of something that lane was still waiting for. Those flat frames
+    were later traced to the mod resolving a coincidental render target on
+    Forge (ScreenshotHelper.getMainRenderTarget), not to a slow world load;
+    the loop stays as the safety net for lanes whose frame is genuinely still
+    loading, and the per-capture log lines record on which capture it passed.
+    The check itself is unchanged, so a frame that never passes still fails
+    when the attempts run out.
 
     Returns (png_data, ok, detail, attempt).
     """
@@ -1680,11 +1688,17 @@ def main():
         try:
             mod_url = wait_for_mod(timeout=240)
             if can_quick_play:
-                wait_for_player(mod_url, timeout_s=120)
+                entered = wait_for_player(mod_url, timeout_s=120)
+                _log(f"World entry: {'player present' if entered else 'TIMEOUT - player never appeared'}")
             else:
                 time.sleep(15)
             png, ok, detail, _ = capture_rendered_frame(mod_url)
             print(f"SCREENSHOT: {'PASS' if ok else 'FAIL'} - {detail}")
+            if not ok:
+                # The launcher's own stdout is piped but never drained on this
+                # path, so a blank frame used to leave nothing to diagnose; the
+                # log files on disk are the only trace, hence the dump.
+                _dump_game_diagnostics(f"blank frame: {detail}")
             ss_path = SCREENSHOT_DIR / f"ref_ci_{args.mc_ver}_{args.loader}.png"
             ss_path.parent.mkdir(parents=True, exist_ok=True)
             ss_path.write_bytes(png)
