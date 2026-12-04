@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+          # setup-node caches the npm store automatically once a package.json
+          # declares `packageManager`; a poisoned cache could leak the OIDC token.
+          package-manager-cache: false
 
       - name: Upgrade npm for trusted publishing
         run: npm install -g npm@latest
