@@ -87,7 +87,7 @@ FG_ERAS = {
     },
     "fg51": {
         "fg_version": "5.1.+",
-        "gradle": "7.6.4",
+        "gradle": "7.6.6",
         "plugin_id": "net.minecraftforge.gradle",
         "apply_method": "buildscript",
         "java": 17,
@@ -159,6 +159,8 @@ ALL_VERSIONS = {
     # 2026-11-26 sweep: the 26.3 NeoForge line moved to 26.3.0.118.
     # 2026-11-27 sweep: the 1.21.1 NeoForge line moved to 21.1.268.
     # 2026-12-03 sweep: the 26.3 NeoForge line moved to 26.3.0.119.
+    # 2026-12-05 sweep: no loader pin moved; the Gradle wrapper lines took
+    # their newest same-line patches.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -447,6 +449,17 @@ ALL_VERSIONS = {
     # line, fabric loader 0.20.1, every yarn pin, FG7
     # 7.0.41-but-7.0.40-still-suffices and MDG
     # 2.0.149-but-2.0.147-still-suffices — is current.
+    # 2026-12-05 sweep: no loader pin moved — MC latest release still 26.3
+    # (26.4-rc-1 pre-release only; neither Forge nor NeoForge has published
+    # a 26.4 build), every Forge recommended pin, every other NeoForge line,
+    # fabric loader 0.20.1, every yarn pin, FG7 7.0.41-but-7.0.40-still-
+    # suffices and MDG 2.0.149-but-2.0.147-still-suffices. The Gradle wrapper
+    # lines took their newest same-line patches instead: FG 5.1 7.6.4 ->
+    # 7.6.6, the MDG 1.0 / loom default 8.10 -> 8.10.2, the loom 1.14 line
+    # 9.3.0 -> 9.3.1 and the root wrapper (common library) 8.14 -> 8.14.8.
+    # Also fixed the fabric loom mapping gap: get_fabric_loom now returns
+    # 1.14-SNAPSHOT for 1.21.9/1.21.10, matching their checked-in projects
+    # (the mapping gap would have regenerated them down to loom 1.7).
     "26.3":   {"forge": "26.3-66.1.9",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.3",
                "version_id": "26.3-forge-66.1.9",
                "neoforge": "26.3.0.119", "mdg": "2.0.147",
@@ -507,6 +520,10 @@ def get_fabric_loom(mc):
         (["1.20.6"], "1.5-SNAPSHOT"),
         (["1.21", "1.21.1", "1.21.2", "1.21.3"], "1.5-SNAPSHOT"),
         (["1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"], "1.7-SNAPSHOT"),
+        # 1.21.9 / 1.21.10: the checked-in projects use loom 1.14 (their
+        # build.gradle predates this mapping; without it a regeneration
+        # would downgrade them to loom 1.7 and break the lanes).
+        (["1.21.9", "1.21.10"], "1.14-SNAPSHOT"),
         (["1.21.11"], "1.14-SNAPSHOT"),
         # MC 26.x: unobfuscated jars need loom >= 1.17 (new plugin id
         # net.fabricmc.fabric-loom, no mappings dependency).
@@ -529,7 +546,7 @@ def get_neoforge_gradle(mc):
     if "2.0" in mdg:
         return (mdg, "9.3.1")
     if mdg:
-        return (mdg, "8.10")
+        return (mdg, "8.10.2")
     return (None, None)
 
 

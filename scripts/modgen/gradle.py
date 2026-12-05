@@ -20,19 +20,19 @@ def _gradle_ver_for_forge(era_key):
 def _gradle_ver_for_fabric(mc):
     loom = get_fabric_loom(mc)
     if loom.startswith("0."):
-        return "7.6.4"
+        return "7.6.6"
     if loom.startswith("1.14"):
-        return "9.3.0"
+        return "9.3.1"
     # loom >= 1.15 needs modern Gradle; 1.17 (MC 26.x unobfuscated era)
     # follows the official example (9.5.1) — reuse the fg7 pin 9.6.1.
     if loom.startswith(("1.15", "1.16", "1.17")):
         return "9.6.1"
-    return "8.10"
+    return "8.10.2"
 
 
 def _gradle_ver_for_neoforge(mc):
     _, gradle = get_neoforge_gradle(mc)
-    return gradle if gradle else "8.10"
+    return gradle if gradle else "8.10.2"
 
 
 def copy_wrapper(path, gradle_ver):

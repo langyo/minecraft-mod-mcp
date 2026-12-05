@@ -76,7 +76,7 @@ def _get_gradle_ver(mc, loader, info):
     era_key = info.get("fg_era", "")
     if era_key in FG_ERAS:
         return _gradle_ver_for_forge(era_key)
-    return "8.10"
+    return "8.10.2"
 
 
 def create_mod(mc, loader, info):
