@@ -187,7 +187,14 @@ export const BUILD = {
 } as const;
 
 export const FABRIC = {
+  // Default for the pre-26.x lines: they need a 0.16.x loader because the
+  // 0.19.x line dropped support for their mixin layouts (see
+  // scripts/ci_helper.py). 26.x carries its own `fabric_loader` pin in
+  // scripts/version_config.py.
   defaultLoaderVersion: "0.16.14",
-  defaultInstallerVersion: "0.11.2",
+  // Fabric server installer (installFabricServer in server.ts). 1.1.2 is the
+  // newest stable on meta.fabricmc.net and keeps the Java 8 bytecode floor and
+  // the headless `server -mcversion -loader -dir -downloadMinecraft` CLI.
+  defaultInstallerVersion: "1.1.2",
   mavenBaseUrl: "https://maven.fabricmc.net",
 } as const;
