@@ -3,8 +3,8 @@
 Every script imports from this module. No version strings hardcoded elsewhere.
 
 FG Era Definitions:
-  FG 2.1  → MC 1.8-1.8.9 → Gradle 2.14  → JDK 8  → buildscript + apply "net.minecraftforge.gradle.forge"
-  FG 2.2  → MC 1.9-1.11  → Gradle 2.14  → JDK 8  → buildscript + apply "net.minecraftforge.gradle.forge"
+  FG 2.1  → MC 1.8-1.8.9 → Gradle 2.14.1  → JDK 8  → buildscript + apply "net.minecraftforge.gradle.forge"
+  FG 2.2  → MC 1.9-1.11  → Gradle 2.14.1  → JDK 8  → buildscript + apply "net.minecraftforge.gradle.forge"
   FG 2.3  → MC 1.12.x    → Gradle 4.10  → JDK 8  → buildscript + apply "net.minecraftforge.gradle.forge"
   FG 3.x  → MC 1.13-1.14 → Gradle 4.10  → JDK 8  → buildscript + apply "net.minecraftforge.gradle"
   FG 4.1  → MC 1.15-1.16 → Gradle 6.9   → JDK 8  → buildscript + apply "net.minecraftforge.gradle"
@@ -42,7 +42,7 @@ FG_ERAS = {
     },
     "fg21": {
         "fg_version": "2.1-SNAPSHOT",
-        "gradle": "2.14",
+        "gradle": "2.14.1",
         "plugin_id": "net.minecraftforge.gradle.forge",
         "apply_method": "buildscript",
         "java": 8,
@@ -51,7 +51,7 @@ FG_ERAS = {
     },
     "fg22": {
         "fg_version": "2.2-SNAPSHOT",
-        "gradle": "2.14",
+        "gradle": "2.14.1",
         "plugin_id": "net.minecraftforge.gradle.forge",
         "apply_method": "buildscript",
         "java": 8,
@@ -161,6 +161,9 @@ ALL_VERSIONS = {
     # 2026-12-03 sweep: the 26.3 NeoForge line moved to 26.3.0.119.
     # 2026-12-05 sweep: no loader pin moved; the Gradle wrapper lines took
     # their newest same-line patches.
+    # 2026-12-05 second sweep: the FG 2.1/2.2 Gradle pin moved to 2.14.1 and
+    # get_fabric_loom was aligned with the checked-in projects (1.21.4-1.21.8
+    # declare loom 1.5-SNAPSHOT, not 1.7).
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -519,7 +522,9 @@ def get_fabric_loom(mc):
         (["1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4"], "1.3-SNAPSHOT"),
         (["1.20.6"], "1.5-SNAPSHOT"),
         (["1.21", "1.21.1", "1.21.2", "1.21.3"], "1.5-SNAPSHOT"),
-        (["1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"], "1.7-SNAPSHOT"),
+        # 1.21.4-1.21.8: the checked-in projects declare loom 1.5-SNAPSHOT;
+        # mapping them to 1.7 would upgrade them on the next regeneration.
+        (["1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"], "1.5-SNAPSHOT"),
         # 1.21.9 / 1.21.10: the checked-in projects use loom 1.14 (their
         # build.gradle predates this mapping; without it a regeneration
         # would downgrade them to loom 1.7 and break the lanes).
