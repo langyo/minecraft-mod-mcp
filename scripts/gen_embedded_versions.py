@@ -81,7 +81,7 @@ def build() -> dict:
     neoforge_gradle = {
         "mdg_2_0_prefix": "2.0",
         "mdg_2_0_gradle": "9.3.1",
-        "mdg_other_gradle": "8.10",
+        "mdg_other_gradle": "8.10.2",
     }
 
     return {
