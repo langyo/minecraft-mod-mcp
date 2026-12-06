@@ -1,18 +1,18 @@
 <!-- markdownlint-disable MD033 MD041 MD036 -->
 <div align="center">
 
-<img src="../../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
+<img src="../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
 
 # Minecraft Mod MCP
 
 **AI支援のMod開発ツールキット**
 
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](../../LICENSE-MIT)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT)
 [![Java](https://img.shields.io/badge/java-8--25-red.svg)](https://www.java.com/)
 [![Release](https://img.shields.io/github/v/release/langyo/minecraft-mod-mcp)](https://github.com/langyo/minecraft-mod-mcp/releases)
 [![npm](https://img.shields.io/npm/v/minecraft-mod-mcp)](https://www.npmjs.com/package/minecraft-mod-mcp)
 
-**[English](../../README.md)** &bull; **[简体中文](../zhs/README.md)** &bull; **[繁體中文](../zht/README.md)** &bull; **日本語** &bull; **[한국어](../ko/README.md)** &bull; **[Français](../fr/README.md)** &bull; **[Español](../es/README.md)** &bull; **[Русский](../ru/README.md)**
+**[English](https://github.com/langyo/minecraft-mod-mcp/blob/master/README.md)** &bull; **[简体中文](../zh-Hans/README.md)** &bull; **[繁體中文](../zh-Hant/README.md)** &bull; **日本語** &bull; **[한국어](../ko/README.md)** &bull; **[Français](../fr/README.md)** &bull; **[Español](../es/README.md)** &bull; **[Русский](../ru/README.md)**
 
 </div>
 <!-- markdownlint-enable MD033 MD041 MD036 -->
@@ -57,6 +57,8 @@ Minecraft Mod MCPは、**Mod開発者向け**のAI支援ツールです。`mods`
 
 ---
 
+<a id="はじめに"></a>
+
 ## はじめに
 
 ### 1. Modをインストール
@@ -84,7 +86,7 @@ Modローダーでゲームを起動します。Modは自動的にポート9876�
 
 ### 4. AIを接続
 
-**[→ AIツール統合ガイド](./AI-TOOLS.md)** — Claude Code、Cursor、Cline、Copilotなど20以上のAIツールに対応したステップバイステップガイド。
+**[→ AIツール統合ガイド](./AI-TOOLS.md)** — 5ステップのセットアップ手順と、Claude Code、Cursor、VS Code、ZCode、DeepSeek Harness、Codex、Gemini CLI など各MCPホストの設定。
 
 または、以下のリンクをAIエージェントに貼り付けて自動設定させることもできます：
 
@@ -123,9 +125,7 @@ MCバージョンとローダー情報はハンドシェイク時に `/api/statu
 
 <details>
 <summary>📸 スクリーンショット — クリックで展開</summary>
-
 <img src="../screenshot.webp" alt="Minecraft Mod MCP スクリーンショット" width="100%"/>
-
 </details>
 
 ```mermaid
@@ -148,7 +148,7 @@ flowchart LR
 
 > このセクションはコントリビューター向けです。Modを使用するだけの場合は、上記の[はじめに](#はじめに)をご覧ください。
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md)で開発環境のセットアップ、プロジェクト構成、ガイドラインをご確認ください。
+[CONTRIBUTING.md](https://github.com/langyo/minecraft-mod-mcp/blob/master/CONTRIBUTING.md)で開発環境のセットアップ、プロジェクト構成、ガイドラインをご確認ください。
 
 ---
 
@@ -156,7 +156,7 @@ flowchart LR
 
 以下のいずれかのライセンスの下で提供されます：
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](../../LICENSE-APACHE) または http://www.apache.org/licenses/LICENSE-2.0)
-- MIT License ([LICENSE-MIT](../../LICENSE-MIT) または http://opensource.org/licenses/MIT)
+- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-APACHE) または http://www.apache.org/licenses/LICENSE-2.0)
+- MIT License ([LICENSE-MIT](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT) または http://opensource.org/licenses/MIT)
 
 お好みで選択してください。

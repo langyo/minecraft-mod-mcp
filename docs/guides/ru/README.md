@@ -1,18 +1,18 @@
 <!-- markdownlint-disable MD033 MD041 MD036 -->
 <div align="center">
 
-<img src="../../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
+<img src="../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
 
 # Minecraft Mod MCP
 
 **Инструментарий разработки модов на базе ИИ**
 
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](../../LICENSE-MIT)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT)
 [![Java](https://img.shields.io/badge/java-8--25-red.svg)](https://www.java.com/)
 [![Release](https://img.shields.io/github/v/release/langyo/minecraft-mod-mcp)](https://github.com/langyo/minecraft-mod-mcp/releases)
 [![npm](https://img.shields.io/npm/v/minecraft-mod-mcp)](https://www.npmjs.com/package/minecraft-mod-mcp)
 
-**[English](../../README.md)** &bull; **[简体中文](../zhs/README.md)** &bull; **[繁體中文](../zht/README.md)** &bull; **[日本語](../ja/README.md)** &bull; **[한국어](../ko/README.md)** &bull; **[Français](../fr/README.md)** &bull; **[Español](../es/README.md)** &bull; **Русский**
+**[English](https://github.com/langyo/minecraft-mod-mcp/blob/master/README.md)** &bull; **[简体中文](../zh-Hans/README.md)** &bull; **[繁體中文](../zh-Hant/README.md)** &bull; **[日本語](../ja/README.md)** &bull; **[한국어](../ko/README.md)** &bull; **[Français](../fr/README.md)** &bull; **[Español](../es/README.md)** &bull; **Русский**
 
 </div>
 <!-- markdownlint-enable MD033 MD041 MD036 -->
@@ -57,6 +57,8 @@ Minecraft Mod MCP — инструмент ИИ-поддержки **для ра
 
 ---
 
+<a id="начало-работы"></a>
+
 ## Начало работы
 
 ### 1. Установите мод
@@ -84,7 +86,7 @@ npx minecraft-mod-mcp
 
 ### 4. Подключите ваш ИИ
 
-**[→ Руководство по интеграции ИИ-инструментов](./AI-TOOLS.md)** — пошаговая инструкция для Claude Code, Cursor, Cline, Copilot и более 20 других инструментов.
+**[→ Руководство по интеграции ИИ-инструментов](./AI-TOOLS.md)** — процедура настройки из пяти шагов и конфигурация для Claude Code, Cursor, VS Code, ZCode, DeepSeek Harness, Codex, Gemini CLI и других MCP-хостов.
 
 Или вставьте эту ссылку вашему ИИ-агенту, и он всё настроит сам:
 
@@ -123,9 +125,7 @@ https://github.com/langyo/minecraft-mod-mcp/blob/master/docs/guides/ru/AI-TOOLS.
 
 <details>
 <summary>📸 Скриншот — нажмите, чтобы развернуть</summary>
-
 <img src="../screenshot.webp" alt="Скриншот Minecraft Mod MCP" width="100%"/>
-
 </details>
 
 ```mermaid
@@ -148,7 +148,7 @@ flowchart LR
 
 > Этот раздел предназначен для контрибьюторов. Если вы просто хотите использовать мод, см. [Начало работы](#начало-работы) выше.
 
-Подробности о настройке среды разработки, структуре проекта и правилах участия см. в [CONTRIBUTING.md](../../CONTRIBUTING.md).
+Подробности о настройке среды разработки, структуре проекта и правилах участия см. в [CONTRIBUTING.md](https://github.com/langyo/minecraft-mod-mcp/blob/master/CONTRIBUTING.md).
 
 ---
 
@@ -156,7 +156,7 @@ flowchart LR
 
 Распространяется под одной из следующих лицензий:
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](../../LICENSE-APACHE) или http://www.apache.org/licenses/LICENSE-2.0)
-- MIT License ([LICENSE-MIT](../../LICENSE-MIT) или http://opensource.org/licenses/MIT)
+- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-APACHE) или http://www.apache.org/licenses/LICENSE-2.0)
+- MIT License ([LICENSE-MIT](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT) или http://opensource.org/licenses/MIT)
 
 на ваш выбор.

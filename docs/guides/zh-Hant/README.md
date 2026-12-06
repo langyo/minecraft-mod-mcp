@@ -1,18 +1,18 @@
 <!-- markdownlint-disable MD033 MD041 MD036 -->
 <div align="center">
 
-<img src="../../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
+<img src="../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
 
 # Minecraft Mod MCP
 
 **AI 驅動的模組開發工具鏈**
 
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](../../LICENSE-MIT)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT)
 [![Java](https://img.shields.io/badge/java-8--25-red.svg)](https://www.java.com/)
 [![Release](https://img.shields.io/github/v/release/langyo/minecraft-mod-mcp)](https://github.com/langyo/minecraft-mod-mcp/releases)
 [![npm](https://img.shields.io/npm/v/minecraft-mod-mcp)](https://www.npmjs.com/package/minecraft-mod-mcp)
 
-**[English](../../README.md)** &bull; **[简体中文](../zhs/README.md)** &bull; **繁體中文** &bull; **[日本語](../ja/README.md)** &bull; **[한국어](../ko/README.md)** &bull; **[Français](../fr/README.md)** &bull; **[Español](../es/README.md)** &bull; **[Русский](../ru/README.md)**
+**[English](https://github.com/langyo/minecraft-mod-mcp/blob/master/README.md)** &bull; **[简体中文](../zh-Hans/README.md)** &bull; **繁體中文** &bull; **[日本語](../ja/README.md)** &bull; **[한국어](../ko/README.md)** &bull; **[Français](../fr/README.md)** &bull; **[Español](../es/README.md)** &bull; **[Русский](../ru/README.md)**
 
 </div>
 <!-- markdownlint-enable MD033 MD041 MD036 -->
@@ -22,7 +22,7 @@
 **複製這個連結貼給你的 AI Agent——它會自動完成設定：**
 
 ```
-https://github.com/langyo/minecraft-mod-mcp/blob/master/docs/guides/zht/AI-TOOLS.md
+https://github.com/langyo/minecraft-mod-mcp/blob/master/docs/guides/zh-Hant/AI-TOOLS.md
 ```
 
 你的 AI 會自行閱讀指南、設定 MCP 連接，然後開始操控遊戲。無需手動設定。
@@ -57,6 +57,8 @@ Minecraft Mod MCP 是一個**面向模組開發**的 AI 輔助工具。放入你
 
 ---
 
+<a id="快速開始"></a>
+
 ## 快速開始
 
 ### 1. 安裝模組
@@ -84,12 +86,12 @@ npx minecraft-mod-mcp
 
 ### 4. 連接你的 AI
 
-**[→ AI 工具整合指南](./AI-TOOLS.md)** —— 包含 Claude Code、Cursor、Cline、Copilot 等 20+ 工具的詳細設定步驟。
+**[→ AI 工具整合指南](./AI-TOOLS.md)** —— 五步設定流程，以及 Claude Code、Cursor、VS Code、ZCode、DeepSeek Harness、Codex、Gemini CLI 等 MCP 宿主的設定方式。
 
 或者直接把這段連結貼給你的 AI Agent，讓它自動設定：
 
 ```
-https://github.com/langyo/minecraft-mod-mcp/blob/master/docs/guides/zht/AI-TOOLS.md
+https://github.com/langyo/minecraft-mod-mcp/blob/master/docs/guides/zh-Hant/AI-TOOLS.md
 ```
 
 ### 5. 使用 CLI
@@ -123,9 +125,7 @@ MC 版本和模組載入器資訊在握手階段透過 `/api/status` 確認，�
 
 <details>
 <summary>📸 截圖 — 點擊展開</summary>
-
 <img src="../screenshot.webp" alt="Minecraft Mod MCP 遊戲內截圖" width="100%"/>
-
 </details>
 
 ```mermaid
@@ -148,7 +148,7 @@ flowchart LR
 
 > 本節面向貢獻者。如果你只想使用模組，請查看上方的[快速開始](#快速開始)。
 
-詳見 [CONTRIBUTING.md](../../CONTRIBUTING.md)，了解開發環境搭建、專案結構和貢獻指南。
+詳見 [CONTRIBUTING.md](https://github.com/langyo/minecraft-mod-mcp/blob/master/CONTRIBUTING.md)，了解開發環境搭建、專案結構和貢獻指南。
 
 ---
 
@@ -156,7 +156,7 @@ flowchart LR
 
 依據以下任一授權條款：
 
-- Apache License, Version 2.0（[LICENSE-APACHE](../../LICENSE-APACHE) 或 http://www.apache.org/licenses/LICENSE-2.0）
-- MIT License（[LICENSE-MIT](../../LICENSE-MIT) 或 http://opensource.org/licenses/MIT）
+- Apache License, Version 2.0（[LICENSE-APACHE](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-APACHE) 或 http://www.apache.org/licenses/LICENSE-2.0）
+- MIT License（[LICENSE-MIT](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT) 或 http://opensource.org/licenses/MIT）
 
 任君選擇。

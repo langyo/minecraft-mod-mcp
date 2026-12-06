@@ -1,6 +1,6 @@
 # Guide d'utilisation de la CLI NPM MCP
 
-**[English](../en/CLI.md)** &bull; **[简体中文](../zhs/CLI.md)** &bull; **[繁體中文](../zht/CLI.md)** &bull; **[日本語](../ja/CLI.md)** &bull; **[한국어](../ko/CLI.md)** &bull; **Français** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
+**[English](../en/CLI.md)** &bull; **[简体中文](../zh-Hans/CLI.md)** &bull; **[繁體中文](../zh-Hant/CLI.md)** &bull; **[日本語](../ja/CLI.md)** &bull; **[한국어](../ko/CLI.md)** &bull; **Français** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
 
 > Le package `minecraft-mod-mcp` fournit une CLI complète pour lancer des clients et serveurs Minecraft, gérer les versions et comptes, et compiler des SDK de mods — le tout depuis la ligne de commande.
 
@@ -138,7 +138,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--fullscreen` | `false` | Lancer le client en plein écran |
 | `--width <px>` | `854` | Largeur de la fenêtre client |
 | `--height <px>` | `480` | Hauteur de la fenêtre client |
-| `--port <port>` | Auto | Port MCP |
+| `--port <port>` | `25565` | Port du serveur |
 | `--mod-jar <path>` | — | JAR du mod pour les deux côtés |
 | `--dry-run` | `false` | Afficher le plan sans exécuter |
 

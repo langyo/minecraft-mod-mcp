@@ -1,192 +1,28 @@
-# AI Tool Integration Guide
+# AI tool integration guide
 
-**[English](./AI-TOOLS.md)** &bull; **[简体中文](../zhs/AI-TOOLS.md)** &bull; **[繁體中文](../zht/AI-TOOLS.md)** &bull; **[日本語](../ja/AI-TOOLS.md)** &bull; **[한국어](../ko/AI-TOOLS.md)** &bull; **[Français](../fr/AI-TOOLS.md)** &bull; **[Español](../es/AI-TOOLS.md)** &bull; **[Русский](../ru/AI-TOOLS.md)**
+**English** &bull; **[简体中文](../zh-Hans/AI-TOOLS.md)** &bull; **[繁體中文](../zh-Hant/AI-TOOLS.md)** &bull; **[日本語](../ja/AI-TOOLS.md)** &bull; **[한국어](../ko/AI-TOOLS.md)** &bull; **[Français](../fr/AI-TOOLS.md)** &bull; **[Español](../es/AI-TOOLS.md)** &bull; **[Русский](../ru/AI-TOOLS.md)**
 
-> **🤖 For AI Agents — read this first**
+> **For AI agents.** When asked to connect to Minecraft, follow the setup procedure below in order. One rule is not negotiable: the game is reached through the **`minecraft-mod-mcp` stdio bridge**, started with `npx -y minecraft-mod-mcp`. The in-game mod speaks plain HTTP; it is not an MCP server, so an MCP client pointed at `http://localhost:9876/…` never lists or calls a tool.
 >
-> Connect to Minecraft through the **`minecraft-mod-mcp` stdio bridge**, NOT by pointing an MCP/SSE client at a port directly. The bridge is the only component that speaks the MCP protocol; it also auto-discovers which port the running game is on, so you never have to guess.
->
-> Add this MCP server config (stdio, launched via `npx`), then use the 46 tools the bridge exposes:
->
-> ```json
-> {
->   "mcpServers": {
->     "minecraft-mod-mcp": {
->       "type": "local",
->       "command": ["npx", "-y", "minecraft-mod-mcp"]
->     }
->   }
-> }
-> ```
->
-> **Why a bridge, and not a URL?** The in-game mod runs an HTTP server but it does **not** implement the MCP protocol. Pointing `"type":"sse"`/`"url"` at the mod will fail to list tools or call them. The `npx minecraft-mod-mcp` bridge is what actually speaks MCP (over stdio) and forwards each call to the mod.
->
-> **For humans**: paste this page's URL to your AI agent and it will configure the bridge itself. The only other thing it needs is a Minecraft client running with the mod — the bridge can even launch that for you (see [Launching Minecraft](#launching-minecraft)).
+> **For humans.** Paste the URL of this page to your agent. It configures everything below on its own.
 
----
+## Setup procedure
 
-## How it actually works
+1. **Check the runtime.** Node.js 20 or newer must be on `PATH` (`node --version`). Nothing else is required — no Python, no `just`, no clone of this repository. Ignore older instructions that mention `just daemon`: that script is an internal test harness.
 
-```mermaid
-flowchart LR
-    A["AI Tool<br/>(Claude Code, Cursor, OpenCode, …)<br/>.mcp.json → stdio"]
-    B["minecraft-mod-mcp bridge<br/>(npm package, runs via npx)<br/>speaks MCP, scans ports 9876→9000"]
-    C["Minecraft Mod<br/>(in-game, Forge/Fabric/NeoForge)<br/>HTTP server on first free port"]
+2. **Register the bridge.** Put the server definition from the Config by tool section below into your host and reload it, until the `minecraft-mod-mcp` tools show up in your tool list.
 
-    A -- "MCP / stdio (JSON-RPC)" --> B
-    B -- "HTTP: /api/cmd, /api/screenshot, /api/status" --> C
-```
+3. **Find a running game.** Call `ping`. A `pong` means a game with the mod is running and the bridge is bound to it. The error `Mod not connected` means none was found: call `list_supported_versions`, then `launch_minecraft` with the version and loader the user asked for. The bridge installs the version and the mod, then starts the client with a Java it finds on the machine; a missing JDK is downloaded only by the CLI commands `launch` and `serve` (see the table below). Ask before downloading: a new version can be several gigabytes.
 
-1. Your AI tool spawns the bridge as a child process (`npx -y minecraft-mod-mcp`) and talks MCP to it over stdio.
-2. The bridge scans ports **9876 → 9000**, hits `/api/status` on each, and latches onto the first port that answers with `type:"minecraft-mod"`. This is how it finds the game even when 9876 is taken.
-3. Each MCP tool call (`screenshot`, `click`, `execute_command`, …) is translated into an HTTP request to the mod. The bridge also exposes `launch_minecraft` / `serve` tools so it can start the game itself.
+4. **Verify.** `get_minecraft_status` returns `connected: true` and the `port` the mod answered on.
 
-> **Key point**: the bridge is the single source of truth for "which Minecraft client am I talking to". It reads `version`, `loader`, `pid`, and `port` from `/api/status` during discovery. You never hard-code a port.
+5. **Work.** Observe, then act: `screenshot` → `get_screen_buttons` → `enter_control_mode` → click and type → `screenshot` again.
 
----
+## Config by tool
 
-## Quick setup
+Every host gets the same stdio server: `npx -y minecraft-mod-mcp`. Only the file it lives in differs.
 
-### 1. Add the bridge to your AI tool
-
-Most MCP-compatible tools read a config file in the project root. Use the **stdio** form:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-If you prefer it installed globally first (`npm install -g minecraft-mod-mcp`), the command can simply be `["minecraft-mod-mcp"]`.
-
-Common config file locations:
-
-| Tool | Config file |
-|------|-------------|
-| Claude Code, OpenCode, CodeBuddy, WorkBuddy | `.mcp.json` in project root |
-| Cursor | `.cursor/mcp.json` in project root |
-| Cline, Roo Code, Kilo Code | VS Code `settings.json` |
-| Claude Desktop | `claude_desktop_config.json` (see OS paths below) |
-| Others | see [Coding agent tools](#coding-agent-tools) |
-
-### 2. Have a Minecraft client running with the mod
-
-Either launch the game yourself (install the mod JAR from [Releases](https://github.com/langyo/minecraft-mod-mcp/releases) into your `mods` folder), or **let the bridge do it** — once connected, call the `launch_minecraft` MCP tool:
-
-```
-launch_minecraft(version="1.21.7", loader="forge")
-```
-
-The bridge downloads the version, picks a free MCP port, injects the mod, and starts the client. See [Launching Minecraft](#launching-minecraft).
-
-### 3. Verify the connection
-
-Call the `ping` or `get_minecraft_status` MCP tool. The bridge reports whether it found the mod and on which port. Alternatively run the CLI directly:
-
-```bash
-npx -y minecraft-mod-mcp status
-```
-
----
-
-## Requirements
-
-- **Node.js ≥ 20** (for the `npx` bridge). Deno and Bun also work.
-- **A Minecraft client with the mod installed** — OR just let the bridge launch one (`launch_minecraft` / `serve`), in which case you also need **Java** (the bridge auto-downloads the right JDK per version).
-- **No Python, no `just` required.** The `just`/Python commands in the repo are for project contributors only, not for end users or AI agents.
-
-> ⚠️ **Do not follow old instructions that say `just daemon`.** That command (`scripts/mc_vtty.py`) is an internal development/test harness and is not part of the published toolchain. The bridge replaces it entirely.
-
----
-
-## Linux & headless environments
-
-The `npx` bridge itself is **fully headless** — it is a stdio process with no GUI of its own. It runs fine over SSH, in containers, and in WSL. There are only two environment-specific things to be aware of:
-
-### The bridge needs nothing but Node
-
-```bash
-# Works with no DISPLAY set:
-npx -y minecraft-mod-mcp status
-npx -y minecraft-mod-mcp mcp --no-discover   # starts the stdio server, no game needed
-```
-
-You can confirm the MCP server is alive by feeding it a handshake (the bridge replies with its tool list even before any game is running):
-
-```bash
-printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
-  | npx -y minecraft-mod-mcp mcp --no-discover
-```
-
-### The Minecraft *client* needs a display
-
-Minecraft is a GUI app. To run it on a headless Linux box you need one of:
-
-- A real X11/Wayland session (e.g. an XFCE desktop — `echo $DISPLAY` should be set, e.g. `:0`).
-- **Xvfb** (virtual framebuffer) if there is no physical/remote display:
-  ```bash
-  xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch 1.21.7 --loader forge
-  ```
-  Screenshots still work under Xvfb, so this is enough for automated/agent-driven testing.
-- A dedicated server only (no client GUI): use the `server` / `launch_server` tools or `npx minecraft-mod-mcp server <version>`. This needs no display at all.
-
-If `launch_minecraft` fails with a display/AWT error, set `DISPLAY` or wrap the launch in `xvfb-run`. The bridge inherits your environment, so `export DISPLAY=:0` (or running inside an XFCE session) is usually all that's needed.
-
----
-
-## Launching Minecraft
-
-The bridge can bring up a whole game session through MCP tools or the CLI — no manual version/loader wrangling:
-
-| Goal | MCP tool | CLI equivalent |
-|------|----------|----------------|
-| List supported versions | `list_supported_versions` | `npx minecraft-mod-mcp list` |
-| Install a version+loader | `install_version` | `npx minecraft-mod-mcp install 1.21.7 --loader forge` |
-| Start a client | `launch_minecraft` | `npx minecraft-mod-mcp launch 1.21.7 --loader forge` |
-| Start a dedicated server | `launch_server` | `npx minecraft-mod-mcp server 1.21.7` |
-| Server + auto-connected client | `serve` | `npx minecraft-mod-mcp serve 1.21.7` |
-| Create an offline account | `create_offline_account` | `npx minecraft-mod-mcp auth offline Player` |
-| Kill the running client | `kill_minecraft` | — |
-
-Full CLI reference: **[CLI Usage Guide](./CLI.md)**.
-
-> After `launch_minecraft`, the bridge automatically discovers the freshly-started mod (it scans 9876→9000 on every tool call until it finds one). You don't need to tell it the port.
-
----
-
-## Coding agent tools
-
-### Claude Code
-
-**Config** (`.mcp.json` in project root):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-Or via CLI: `claude mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
-
-### Claude Desktop / Claude for IDE
-
-**Config** (`claude_desktop_config.json`):
-
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+### Hosts that read `mcpServers` JSON
 
 ```json
 {
@@ -199,31 +35,30 @@ Or via CLI: `claude mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
 }
 ```
 
-For **Claude for IDE** (VS Code / JetBrains), use the same `.mcp.json` form as Claude Code.
+| Host | Project scope | User scope |
+|------|---------------|------------|
+| Claude Code | `.mcp.json` in the project root | `claude mcp add -s user minecraft-mod-mcp -- npx -y minecraft-mod-mcp` |
+| Cursor | `.cursor/mcp.json` | `~/.cursor/mcp.json` |
+| Roo Code | `.roo/mcp.json` | global `mcp_settings.json`, opened through **Edit Global MCP** |
+| Cline | — | opened through **MCP Servers → Configure → Configure MCP Servers** |
+| Gemini CLI | `.gemini/settings.json` | `~/.gemini/settings.json` |
+| Qwen Code | `.qwen/settings.json` | `~/.qwen/settings.json` |
+| iFlow CLI | `.iflow/settings.json` | `~/.iflow/settings.json` |
+| Kimi Code CLI | `.kimi-code/mcp.json` | `~/.kimi-code/mcp.json` |
+| Kiro | `.kiro/settings/mcp.json` | `~/.kiro/settings/mcp.json` |
+| Claude Desktop | — | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`; Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
 
-### OpenCode
+On Windows, a host that fails to spawn `npx` needs `"command": "cmd"` with `"args": ["/c", "npx", "-y", "minecraft-mod-mcp"]`.
 
-**Config**: `.opencode.json` in project root, or `~/.config/opencode/config.json`:
+### Hosts with their own format
 
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Cursor
-
-**Config** (`.cursor/mcp.json` in project root):
+**VS Code** (GitHub Copilot) — `.mcp.json` in the workspace root, or `~/.copilot/mcp-config.json` for every workspace:
 
 ```json
 {
   "mcpServers": {
     "minecraft-mod-mcp": {
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "minecraft-mod-mcp"]
     }
@@ -231,462 +66,173 @@ For **Claude for IDE** (VS Code / JetBrains), use the same `.mcp.json` form as C
 }
 ```
 
-Or via UI: **Cursor Settings → MCP → Add new MCP Server**, type **stdio**, command `npx -y minecraft-mod-mcp`.
+The older `.vscode/mcp.json` (`servers` key) and `code --add-mcp` still work, but VS Code lists them as the deprecated editor-managed configuration.
 
-### Cline
-
-**Config** (VS Code `settings.json`):
+**OpenCode** — `opencode.json` in the project root, or `~/.config/opencode/opencode.json` for every project:
 
 ```json
 {
-  "cline.mcpServers": {
-    "minecraft-mod-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"],
-      "disabled": false,
-      "autoApprove": []
-    }
-  }
-}
-```
-
-### Roo Code
-
-**Config** (VS Code `settings.json`, same shape as Cline):
-
-```json
-{
-  "roo.mcpServers": {
-    "minecraft-mod-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Kilo Code
-
-**Config** (VS Code `settings.json`):
-
-```json
-{
-  "kilo.mcpServers": {
-    "minecraft-mod-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### GitHub Copilot
-
-**Config** (VS Code `settings.json`):
-
-```json
-{
-  "github.copilot.mcpServers": {
-    "minecraft-mod-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### CodeBuddy / WorkBuddy
-
-**Config** (`mcp.json` in project root):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### TRAE
-
-**Settings → MCP Servers → Add**:
-
-- **Name**: `minecraft-mod-mcp`
-- **Transport**: stdio
-- **Command**: `npx -y minecraft-mod-mcp`
-
-### ZCode
-
-**Config** (`~/.zcode/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Lingma
-
-**Settings → MCP → Add Server**:
-
-- **Name**: `minecraft-mod-mcp`
-- **Transport**: stdio
-- **Command**: `npx -y minecraft-mod-mcp`
-
-### Qoder
-
-**Config** (`~/.qoder/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Droid
-
-**Config** (`~/.droid/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Crush
-
-**Config** (`~/.crush/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Goose
-
-**Config** (`~/.config/goose/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Deep Code
-
-**Config** (`~/.deepcode/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Reasonix
-
-**Config** (`~/.reasonix/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Langcli
-
-**Config** (`~/.langcli/config.yaml`):
-
-```yaml
-mcp_servers:
-  minecraft-mod-mcp:
-    type: stdio
-    command: ["npx", "-y", "minecraft-mod-mcp"]
-```
-
-### Oh My Pi
-
-**Config** (`~/.oh-my-pi/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Pi
-
-**Config** (`~/.pi/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
----
-
-## General agent tools
-
-### OpenClaw
-
-**Config** (`openclaw.json` in workspace):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Cherry Studio
-
-**Settings → MCP Servers → Add**:
-
-- **Name**: `minecraft-mod-mcp`
-- **Transport**: stdio
-- **Command**: `npx -y minecraft-mod-mcp`
-
-### Hermes Agent
-
-**Config** (`~/.hermes/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### AstrBot
-
-**Config** (`astrbot_config.json`):
-
-```json
-{
-  "mcp_servers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### nanobot
-
-**Config** (`~/.nanobot/config.json`):
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
----
-
-## Direct HTTP REST API (advanced)
-
-If you are not using MCP at all, you can talk to the mod's HTTP server directly with `curl`. You must first find the port (the bridge scans 9876→9000; `/api/status` tells you which one is the mod):
-
-```bash
-# Find the running mod's port
-for p in $(seq 9876 -1 9000); do
-  curl -s "http://localhost:$p/api/status" | grep -q '"type":"minecraft-mod"' && echo "mod on port $p" && break
-done
-
-# Health check
-curl http://localhost:9876/api/status
-
-# Run a command
-curl -X POST http://localhost:9876/api/cmd \
-  -H "Authorization: Bearer $MC_MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"cmd":"screenshot","params":{}}'
-
-# Take a screenshot
-curl -H "Authorization: Bearer $MC_MCP_TOKEN" http://localhost:9876/api/screenshot
-```
-
-> **Auth**: games started by the launcher require the bearer token on every call above except `/api/status`. The token is the `MC_MCP_TOKEN` environment variable if you set one, otherwise the contents of `.minecraft/mcp_launcher/mcp-token`. A game you launched yourself with no token configured does not need the header.
-
-> **Note**: the `/api/events` endpoint is a plain **debug SSE stream** of call history (for the in-game `/debug` dashboard). It is **not** an MCP transport — do not configure it as an MCP `"type":"sse"` server. Use the stdio bridge above for MCP.
-
-### Common commands
-
-| Command | Description |
-|---------|-------------|
-| `screenshot` | Capture a screenshot, returns a base64 data URI |
-| `screenshot_to_file` | Capture a screenshot and save to a local file (`{"cmd":"screenshot_to_file","params":{"path":"vtty/mc.png"}}`) |
-| `click` | Click at (x, y) |
-| `press_key` | Press a keyboard key |
-| `type_text` | Type a text string |
-| `scroll` | Scroll the mouse wheel |
-| `execute_command` | Run a Minecraft slash command |
-| `get_player_info` | Get player position and state |
-| `get_world_info` | Get world info |
-
----
-
-## Visual recognition integration
-
-You can pair Minecraft Mod MCP with a **vision-capable MCP server** so the agent can *see and understand* what's on screen — read UI text, diagnose errors, analyze layout.
-
-### How it works
-
-1. The bridge's `screenshot_to_file` tool saves a frame to disk.
-2. A vision MCP server reads that file and analyzes it.
-3. The agent coordinates both — screenshot → analyze → act.
-
-```mermaid
-flowchart TD
-    A["AI Agent"]
-    A --> B["minecraft-mod-mcp bridge<br/>screenshot_to_file<br/>→ screenshots/vtty/mc_screen.png"]
-    A --> C["Vision MCP<br/>analyze screenshot<br/>→ report what it sees"]
-    A --> D["minecraft-mod-mcp bridge<br/>click x=400,y=300<br/>→ enters game"]
-```
-
-### GLM Vision MCP Server
-
-[GLM Vision MCP Server](https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server) (`@z_ai/mcp-server`) is a local MCP server powered by GLM-4.6V:
-
-| Tool | Use |
-|------|-----|
-| `ui_to_artifact` | Convert a UI screenshot into code, prompts, or design specs |
-| `extract_text_from_screenshot` | OCR text from in-game UI (chat, signs, menus) |
-| `diagnose_error_screenshot` | Parse in-game error dialogs and stack traces |
-| `understand_technical_diagram` | Interpret redstone circuits, schematics |
-| `analyze_data_visualization` | Read in-game statistics, dashboards |
-| `image_analysis` | General visual understanding of a game scene |
-| `ui_diff_check` | Compare before/after screenshots |
-
-**Setup** (requires Node.js ≥ 18):
-
-```bash
-# Claude Code
-claude mcp add -s user zai-mcp-server --env Z_AI_API_KEY=<your_zhipu_api_key> -- npx -y "@z_ai/mcp-server"
-
-# Manual config (Cline, Roo Code, Kilo Code, etc.)
-{
-  "mcpServers": {
-    "zai-mcp-server": {
-      "type": "local",
-      "command": ["npx", "-y", "@z_ai/mcp-server"],
-      "env": {
-        "Z_AI_API_KEY": "<your_zhipu_api_key>",
-        "Z_AI_MODE": "ZHIPU"
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "minecraft-mod-mcp"]
       }
     }
   }
 }
 ```
 
-> **Screenshot workspace**: `screenshot_to_file` only writes inside the game's `screenshots` directory; relative paths like `vtty/mc.png` resolve there and absolute paths outside it are rejected. The workspace can be moved with `-Dmcp.screenshot.dir` (JVM arg) or `MC_MCP_SCREENSHOT_DIR` (env). Always pass the returned `file` value to your vision tool.
+Or: `opencode mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
 
-> **Note**: the vision MCP reads files from disk, so always call `screenshot_to_file` (not `screenshot`) before a vision tool. Your agent can pass a file path to `screenshot_to_file`.
+**Codex CLI** — `~/.codex/config.toml`:
 
-### Example flow
+```toml
+[mcp_servers.minecraft-mod-mcp]
+command = "npx"
+args = ["-y", "minecraft-mod-mcp"]
+```
 
-1. Ask your agent: *"Take a screenshot of Minecraft, save it to `vtty/mc.png`, then analyze what's on screen and tell me which button to click to start a new game."*
-2. Agent calls `minecraft-mod-mcp` → `screenshot_to_file` → file saved.
-3. Agent calls `zai-mcp-server` → `extract_text_from_screenshot` → reads UI text.
-4. Agent reports what it sees and the next step.
+Or: `codex mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
 
-### Other vision tools
+**ZCode** — `.zcode/config.json` in the project, or `~/.zcode/cli/config.json` for every workspace:
 
-| Tool | Description |
-|------|-------------|
-| [Claude built-in vision](https://docs.anthropic.com/en/docs/claude/vision) | Claude understands images natively — paste or reference the screenshot file |
-| [GPT-4o / GPT-4V](https://platform.openai.com/docs/guides/vision) | OpenAI vision models, usable via any OpenAI-compatible client |
-| [Gemini Vision](https://ai.google.dev/gemini-api/docs/vision) | Google's vision API, usable in Gemini-compatible tools |
-| [Qwen-VL](https://github.com/QwenLM/Qwen-VL) | Open-source vision-language model for self-hosting |
+```json
+{
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "stdio",
+        "command": "npx",
+        "args": ["-y", "minecraft-mod-mcp"]
+      }
+    }
+  }
+}
+```
 
-> Any vision-capable LLM or MCP server works with the same flow — the key is `screenshot_to_file` saving a frame to disk first.
+`command` is a string and the arguments go in `args`; an array here breaks the MCP settings page. ZCode also reads the standard `mcpServers` block from `.agents/mcp.json`, but only for a scope whose ZCode config defines no MCP servers.
 
----
+**DeepSeek Harness** (`dsh`) — merge this row into `~/.dsh/cordis.patch.yml` (all profiles) or `~/.dsh/profiles/<name>/cordis.patch.yml` (one profile). Never overwrite an existing patch file: it may hold unrelated rows.
+
+```yaml
+- insert:
+    - id: minecraft-mod-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: minecraft-mod-mcp
+        transport: stdio
+        command: npx
+        args: ['-y', 'minecraft-mod-mcp']
+        env: {}
+        cwd: !!js process.cwd()
+```
+
+For a one-off, keep the row in its own file and start with `dsh web --patch <file>`. The tools show up as `mcp__minecraft-mod-mcp__<tool>`.
+
+**Configured through a settings UI** — TRAE, Qoder, Lingma, Kilo Code, Cherry Studio, JetBrains AI Assistant and Junie: open the MCP page of the settings (in JetBrains: **Settings → Tools → `<assistant>` → MCP**) and add a server with transport **stdio**, command `npx` and arguments `-y minecraft-mod-mcp`.
+
+**Any other MCP host** — register a local stdio server with the same command.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["AI host"] -- "MCP over stdio" --> B["minecraft-mod-mcp bridge<br/>npx -y minecraft-mod-mcp"]
+    B -- "HTTP on 127.0.0.1<br/>/api/cmd · /api/screenshot · /api/status" --> C["In-game mod<br/>Forge · Fabric · NeoForge"]
+    C -- "reflection" --> D["Minecraft 1.7.2 – 26.3"]
+```
+
+- The bridge finds the game by requesting `/api/status` on `127.0.0.1`, ports **9876 down to 9000**, whenever it is not connected. Never hard-code a port.
+- With several games running, it prefers the one it launched, then the one it talked to last, otherwise the one on the highest port.
+- `enter_control_mode` needs consent: a game started by the bridge (`launch_minecraft`, `serve`, the CLI) carries it from the start. A game the user started by hand carries it only when launched with `-Dmcp.remote_control=true`; otherwise the user hands control over in game first — `Esc`, then the MCP button in the top-right corner.
+- Leaving the Minecraft window opens the pause screen and interrupts input, unless the build suppresses it in control mode (every Fabric build does). Call `exit_control_mode` when you are done; the user can also end it by clicking the top-right MCP button.
+
+## Operating rules
+
+1. **Look before you click.** `get_screen_buttons` (or `enumerate_widgets`) lists every button with its ID and label; `click_button_id` beats pixel coordinates guessed from a screenshot.
+
+2. **Input needs control mode.** Every tool marked *control* below fails until `enter_control_mode` succeeds, and `exit_control_mode` hands keyboard and mouse back to the user.
+
+3. **Screenshots go both ways.** `screenshot` returns an image with a coordinate grid for hosts that can view images; `screenshot_to_file` writes a PNG for an external vision tool.
+
+4. **Allow for loading.** After a launch, a world change or a click that opens a screen, `wait` a few seconds and look again instead of firing blind retries.
+
+5. **Stop only what you started.** `kill_minecraft` ends the game the bridge launched; a game the user started is theirs to close.
+
+## Tools
+
+The host shows each tool's parameters. *Control* marks tools that need control mode.
+
+| Group | Tools |
+|-------|-------|
+| Session | `ping`, `get_minecraft_status`, `wait` |
+| Read the screen | `screenshot`, `screenshot_to_file`, `get_screen_buttons`, `enumerate_widgets` |
+| Read the world | `get_player_info`, `get_world_info`, `debug_fields` |
+| Control mode | `enter_control_mode`, `exit_control_mode`, `release_mouse`, `overlay_click` |
+| Screens (*control*) | `click_button_id`, `click_button_index`, `click`, `scroll`, `scroll_at`, `mouse_drag`, `type_text`, `paste_text`, `press_key`, `hotkey`, `switch_tab` |
+| Gameplay (*control*) | `right_click`, `use_item`, `place_block`, `set_view_angle`, `look_delta`, `execute_command` |
+| Chat and screens | `open_chat`, `close_screen` |
+| Game state | `set_gamemode`, `pause_game` |
+| Instances | `list_supported_versions`, `list_installed_versions`, `install_version`, `launch_minecraft`, `kill_minecraft`, `detect_java` |
+| Servers | `install_server`, `launch_server`, `serve` |
+| Accounts | `list_accounts`, `create_offline_account` |
+
+## Launching and managing the game
+
+| Goal | MCP tool | CLI |
+|------|----------|-----|
+| List supported versions | `list_supported_versions` | `npx -y minecraft-mod-mcp list` |
+| Install a version with a loader | `install_version` | `npx -y minecraft-mod-mcp install <version> --loader <forge\|fabric\|neoforge>` |
+| Start a client | `launch_minecraft` | `npx -y minecraft-mod-mcp launch <version> --loader <forge\|fabric\|neoforge>` |
+| Start a dedicated server | `launch_server` | `npx -y minecraft-mod-mcp server <version>` |
+| Start a server and a client joined to it | `serve` | `npx -y minecraft-mod-mcp serve <version>` |
+| Create an offline account | `create_offline_account` | `npx -y minecraft-mod-mcp auth offline <name>` |
+| Show the connection status | `get_minecraft_status` | `npx -y minecraft-mod-mcp status` |
+
+Versions are installed into the `versions` folder of the regular Minecraft directory (`~/.minecraft`; `%APPDATA%\.minecraft` when it exists on Windows). Everything else the launcher owns — JDKs, the game directory that holds the mod, dedicated servers — lives in the `mcp_launcher` folder of that same directory. Full reference: [CLI usage guide](./CLI.md).
+
+## Headless Linux
+
+- The bridge is a stdio process and runs wherever Node does: over SSH, in a container, in WSL.
+- The client needs a display. Use an X11 or Wayland session, or wrap the launch in Xvfb — screenshots keep working there:
+
+```bash
+xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch 1.21.11 --loader forge
+```
+
+- A dedicated server (`launch_server`, `serve`) needs no display.
+- To check the bridge alone: `npx -y minecraft-mod-mcp status`, or start it as `npx -y minecraft-mod-mcp mcp --no-discover` when no game will be running.
+
+## Vision
+
+To let a vision model read the screen, call `screenshot_to_file` and pass the returned `file` path to the vision tool — the host's own image input, or a vision MCP server such as the [GLM Vision MCP Server](https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server). Files land inside the game's `screenshots` directory; relative paths resolve there and paths outside it are rejected.
 
 ## Troubleshooting
 
-1. **"Mod not connected" / no tools work**
-   Ensure a Minecraft client with the mod is running. Check with `npx -y minecraft-mod-mcp status`. The bridge scans ports 9876→9000 every tool call; if nothing answers, launch a client first (`launch_minecraft` tool or `npx minecraft-mod-mcp launch <version>`).
+| Symptom | Cause and fix |
+|---------|---------------|
+| `Mod not connected` | No game with the mod is running, or it is still loading. Wait, then call `ping` again — or `launch_minecraft`. |
+| The host reports that the server failed to start | `npx` is missing (install Node.js 20 or newer), or the first run is still downloading the package. Run `npx -y minecraft-mod-mcp --help` in a terminal to see the real error. |
+| `enter_control_mode` is refused | The game was not started by the bridge. Ask the user to press `Esc` and click the top-right MCP button, or relaunch through `launch_minecraft`. Forge and NeoForge builds of 1.21.11 and 26.x have no such button: there, relaunching is the only way. |
+| The wrong game is being controlled | Several instances are running. Close the extras, or give the wanted game the highest port with `MC_MCP_PORT` or `-Dmcp.port` (a game the bridge launched itself always wins). |
+| The client will not start on Linux | There is no display. See the Headless Linux section. |
+| Port 9876 is taken | Nothing to fix: the mod moves down to 9875, 9874, … 9000 and the bridge scans the whole range. |
+| An `sse` or `url` config that points at port 9876 does nothing | The mod is not an MCP server. Delete it and use the stdio bridge. |
 
-2. **Wrong port / "which client am I controlling?"**
-   You don't pick a port — the bridge does. It scans 9876→9000 and locks onto the first `/api/status` that returns `type:"minecraft-mod"`, reporting that client's `version`, `loader`, and `pid`. If multiple clients run, only the first-found one is controlled; stop extras or set a fixed port with `-Dmcp.port=<port>` / `MC_MCP_PORT`.
+## Environment variables
 
-3. **Configured `"type":"sse"` / `"url":"http://localhost:9876/api/events"` and nothing works**
-   That configuration is incorrect. The mod's `/api/events` is a debug event stream, not an MCP transport. Switch to the **stdio bridge** (`npx -y minecraft-mod-mcp`) shown in [Quick setup](#quick-setup).
+Each one has a JVM flag equivalent for games the user starts by hand.
 
-4. **npx not found / bridge won't start**
-   Install Node.js ≥ 20. Verify with `npx -y minecraft-mod-mcp --help`. On a fresh machine the first `npx` run downloads the package, so allow network access.
+| Variable | JVM flag | Effect |
+|----------|----------|--------|
+| `MC_MCP_PORT` | `-Dmcp.port` | Pins the mod's port instead of the 9876 → 9000 fallback. Stay inside that range: the bridge scans nowhere else. |
+| `MC_MCP_TOKEN` | `-Dmcp.token` | Bearer token the mod demands on every command. The launcher sets one itself. |
+| `MC_MCP_REMOTE_CONTROL` | `-Dmcp.remote_control` | Lets a hand-started game accept remote `enter_control_mode`. |
+| `MC_MCP_SCREENSHOT_DIR` | `-Dmcp.screenshot.dir` | Moves the `screenshot_to_file` workspace. |
+| `MC_MCP_BACKGROUND_INPUT` | `-Dmcp.background_input` | Keeps the agent's input from moving the real desktop cursor (Windows). |
+| `MC_MCP_BIND` | `-Dmcp.bind` | Exposes the mod beyond loopback. Needs a token. |
 
-5. **Client won't launch on headless Linux**
-   Minecraft needs a display. Run inside an X11/Wayland session (`export DISPLAY=:0`), or wrap the launch in Xvfb: `xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch <version>`. A dedicated server (`launch_server` / `server` command) needs no display.
+Hosts without MCP support can send the same commands to the mod over HTTP (`POST /api/cmd` with `{"cmd":"screenshot"}`); the README section *Security of the HTTP API* has the token rules.
 
-6. **Port conflict on 9876**
-   Not a problem for the bridge — it auto-falls back to 9875, 9874, … 9000. To pin a port, pass `-Dmcp.port=<port>` as a JVM arg or set `MC_MCP_PORT`.
-
-7. **Firewall**
-   The bridge and mod communicate over loopback only (`127.0.0.1`). No external firewall rule is needed unless you expose the mod's HTTP server on purpose.
-
-> For issues or questions, open an issue on the [GitHub repo](https://github.com/langyo/minecraft-mod-mcp).
+> Anything else? Open an issue on the [GitHub repository](https://github.com/langyo/minecraft-mod-mcp).

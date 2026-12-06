@@ -1,0 +1,97 @@
+name: Documentation
+
+# Renders docs/guides with the Lagrange docs engine and publishes the site as
+# a workflow artifact.
+#
+# The repository's single GitHub Pages slot belongs to the project website
+# (website.yml), so this lane builds and checks but does not deploy. To serve
+# the site under a sub-path — for example beside the website at /docs/ — pass
+# `--site-url https://<host>/docs` to the build and merge the output into that
+# deployment.
+#
+# Every page is rendered at build time through a Node SSR pass over Lagrange's
+# webui bundle. That bundle is not an npm package: it takes Lagrange's SOURCES,
+# their webui build and Node 22.18+ (the build scripts are TypeScript that Node
+# runs directly), and since lagrange #240 a build without it fails instead of
+# shipping a fallback. The engine is pinned to a released tag so engine
+# regressions cannot reach this site before they are reviewed; bump the pin in
+# step with the family docs lanes.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/guides/**'
+      - 'scripts/check_docs_site.py'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs/guides/**'
+      - 'scripts/check_docs_site.py'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LAGRANGE_VERSION: v0.3.44
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: celestia-island/lagrange
+          ref: ${{ env.LAGRANGE_VERSION }}
+          path: lagrange
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - run: pnpm --dir lagrange/packages/webui install --no-frozen-lockfile
+      - run: pnpm --dir lagrange/packages/webui build:docs:all
+
+      # LAGRANGE_WEBUI_STRICT (lagrange #237): a skipped or failed webui lane
+      # is a build failure, not a site without its shell. LAGRANGE_SKIP_LIVE:
+      # these guides carry no live hikari examples, so nothing compiles them.
+      # LAGRANGE_WEBUI_DIR names the bundle explicitly; the engine's default
+      # only looks in ./packages/webui relative to the working directory.
+      - name: Build docs through the hikari webui lane
+        env:
+          LAGRANGE_SKIP_LIVE: "1"
+          LAGRANGE_WEBUI_STRICT: "1"
+          LAGRANGE_WEBUI_DIR: ${{ github.workspace }}/lagrange/packages/webui
+        run: >
+          cd lagrange
+          && cargo run --release -- build
+          --src "$GITHUB_WORKSPACE/docs/guides" --out "$GITHUB_WORKSPACE/_site"
+
+      # The engine only warns about a dropped language or a broken link; the
+      # script turns either into a failure.
+      - name: Require a complete site
+        env:
+          PYTHONUTF8: "1"
+        run: python3 scripts/check_docs_site.py "$GITHUB_WORKSPACE/_site" "$GITHUB_WORKSPACE/docs/guides"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: documentation-site
+          path: _site
+          if-no-files-found: error
+          retention-days: 14

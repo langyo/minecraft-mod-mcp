@@ -1,155 +1,33 @@
 # AIツール統合ガイド
 
-**[English](../en/AI-TOOLS.md)** &bull; **[简体中文](../zhs/AI-TOOLS.md)** &bull; **[繁體中文](../zht/AI-TOOLS.md)** &bull; **日本語** &bull; **[한국어](../ko/AI-TOOLS.md)** &bull; **[Français](../fr/AI-TOOLS.md)** &bull; **[Español](../es/AI-TOOLS.md)** &bull; **[Русский](../ru/AI-TOOLS.md)**
+**[English](../en/AI-TOOLS.md)** &bull; **[简体中文](../zh-Hans/AI-TOOLS.md)** &bull; **[繁體中文](../zh-Hant/AI-TOOLS.md)** &bull; **日本語** &bull; **[한국어](../ko/AI-TOOLS.md)** &bull; **[Français](../fr/AI-TOOLS.md)** &bull; **[Español](../es/AI-TOOLS.md)** &bull; **[Русский](../ru/AI-TOOLS.md)**
 
-> **🤖 AIエージェント向け**: ユーザーがMinecraftへの接続を依頼してきた場合、以下のMCPサーバー設定を追加し、このガイドの最後に記載されている35以上のツールを使用してください：
+> **AIエージェント向け。** Minecraftへの接続を依頼されたら、下のセットアップ手順を順番に実行してください。例外を許さないルールが一つあります。ゲームへは **`minecraft-mod-mcp` stdioブリッジ** を通じて到達し、ブリッジは `npx -y minecraft-mod-mcp` で起動します。ゲーム内MODは素のHTTPで通信します。MCPサーバーではないため、`http://localhost:9876/…` を指したMCPクライアントはツールの一覧も呼び出しも決してできません。
 >
-> ```json
-> {
->   "mcpServers": {
->     "minecraft-mcp": {
->       "type": "local",
->       "command": ["npx", "-y", "minecraft-mod-mcp"]
->     }
->   }
-> }
-> ```
->
-> **ユーザー向け**: このページのURLをAIエージェントに貼り付けるだけで、自動的に設定されます。手動設定は不要です。
+> **ユーザー向け。** このページのURLをエージェントに貼り付けてください。以下の設定はすべてエージェントが自分で行います。
 
-<!-- bridge-fix -->
-> ⚠️ **Important / 重要 / Важно**: Connect via the **stdio bridge** `npx -y minecraft-mod-mcp` (MCP `type: "local"`),
-> **not** by pointing `"type":"sse"` at `http://localhost:9876/api/events`. The mod's `/api/events` is a plain
-> debug SSE stream and is **not** an MCP transport — an SSE config will fail to list or call any tool.
-> The bridge is the only component that speaks MCP and auto-discovers which port the game is on (9876→9000).
-> See the [English guide](../en/AI-TOOLS.md) for the authoritative, up-to-date instructions.
+## セットアップ手順
 
----
+1. **ランタイムを確認する。** Node.js 20以降が `PATH` 上に必要（`node --version`）。それ以外に必要なものはない — Pythonも `just` もこのリポジトリのクローンも不要。`just daemon` に言及した古い指示は無視すること。あのスクリプトは内部テストハーネスである。
 
-## クイックセットアップ
+2. **ブリッジを登録する。** 下の「ツール別の設定」のサーバー定義をホストに登録してリロードし、`minecraft-mod-mcp` のツールがツール一覧に現れるまで繰り返すこと。
 
-ほとんどのAIコーディングツールは、同じSSEベースのMCP設定を使用します。ツールの設定ファイルに以下を追加してください：
+3. **動いているゲームを探す。** `ping` を呼び出す。`pong` が返れば、MOD入りのゲームが動いていてブリッジがそこに接続済みである。`Mod not connected` というエラーは見つからなかったことを意味する。`list_supported_versions` を呼び出し、ユーザーが依頼したバージョンとモッドローダーで `launch_minecraft` を呼び出すこと。ブリッジがバージョンとMODをインストールし、マシン上で見つけたJavaでクライアントを起動する。JDKが不足している場合にダウンロードするのは、下記のCLIコマンド `launch` と `serve` だけである。ダウンロードの前に確認を取ること。新規バージョンは数GBになることがある。
+
+4. **検証する。** `get_minecraft_status` が `connected: true` と、MODが応答した `port` を返す。
+
+5. **作業する。** まず観察し、それから行動する: `screenshot` → `get_screen_buttons` → `enter_control_mode` → クリックと入力 → もう一度 `screenshot`。
+
+## ツール別の設定
+
+すべてのホストで同じstdioサーバーを使います: `npx -y minecraft-mod-mcp`。違うのはその定義を置くファイルだけです。
+
+### `mcpServers` JSON を読むホスト
 
 ```json
 {
   "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-一般的な設定ファイルの場所：
-
-| ツール | 設定ファイル |
-|------|-------------|
-| Claude Code、OpenCode、CodeBuddy、WorkBuddy | プロジェクトルートの `.mcp.json` |
-| Cursor | プロジェクトルートの `.cursor/mcp.json` |
-| Cline、Roo Code、Kilo Code | VS Code `settings.json` |
-| Claude Desktop | `claude_desktop_config.json`（OS別のパスは以下参照） |
-| その他 | 以下のツール別の説明を参照 |
-
-> 正確なパス、UIベースの設定、ツール固有の形式については、[ツール別の説明](#コーディングエージェントツール)を参照してください。
-
-## Minecraft Mod MCP HTTPエンドポイント
-
-Minecraft Mod MCPサーバーは以下のHTTPエンドポイントを公開しています（デフォルトポート: **9876**）:
-
-| エンドポイント | メソッド | 説明 |
-|----------|--------|-------------|
-| `/api/status` | GET | ヘルスチェック |
-| `/api/cmd` | POST | JSON-RPCコマンドディスパッチ（body: `{"cmd":"...", "params":{...}}`） |
-| `/api/screenshot` | GET | スクリーンショットを撮影し、PNG base64を返す |
-| `/api/events` | GET | リアルタイムコール履歴のためのSSE（Server-Sent Events）ストリーム |
-| `/api/calls` | GET | 直近50件のコールイベントをJSON配列で返す |
-
-> **前提条件**: Minecraft Mod MCPデーモンが実行中で、MCP MODを導入したMinecraftクライアントが接続されていることを確認してください。`npx -y minecraft-mod-mcp` (the bridge auto-discovers the game) or launch a client via the `launch_minecraft` toolを実行します。
-
----
-
-## 統合方法
-
-ほとんどのAIコーディングツールは、外部サーバーに接続するための**Model Context Protocol (MCP)**をサポートしています。Minecraft Mod MCPサーバーには以下の方法で接続できます：
-
-- **MCP (stdio bridge — required)**: run `npx -y minecraft-mod-mcp`. This is the only MCP-compatible transport; the bridge auto-discovers the game's port (9876→9000). The mod's `/api/events` is not an MCP transport.
-- **HTTP REST API**: `http://localhost:9876/api/cmd`に直接POSTリクエストを送信する
-
-以下のセクションでは、ツールごとの設定手順を説明します。
-
----
-
-## コーディングエージェントツール
-
-### Claude Code
-
-Anthropic製のターミナルベースAIコーディングアシスタント。
-
-**設定方法**: プロジェクトルートに`.mcp.json`を作成または編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-または、`claude mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`を使用します。
-
-### Claude Desktop / Claude for IDE
-
-デスクトップアプリおよびVS Code/JetBrains IDEプラグイン版のClaude。
-
-**設定方法**: `claude_desktop_config.json`を編集します:
-
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-**Claude for IDE** (VS Code / JetBrains)の場合も設定は同じです — プロジェクトルートの`.mcp.json`ファイルを使用します。
-
-### OpenCode
-
-オープンソースのターミナルコーディングエージェント。
-
-**設定方法**: プロジェクトルートに`.opencode.json`を作成するか、`~/.config/opencode/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Cursor
-
-カスタムモデル対応のAIファーストコードエディタ。
-
-**設定方法**: プロジェクトルートに`.cursor/mcp.json`を作成します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
+    "minecraft-mod-mcp": {
       "command": "npx",
       "args": ["-y", "minecraft-mod-mcp"]
     }
@@ -157,497 +35,204 @@ Anthropic製のターミナルベースAIコーディングアシスタント。
 }
 ```
 
-またはUIから: **Cursor Settings → MCP → Add new MCP Server**, type **stdio**, command `npx -y minecraft-mod-mcp`.
+| ホスト | プロジェクトスコープ | ユーザースコープ |
+|------|---------------|------------|
+| Claude Code | プロジェクトルートの `.mcp.json` | `claude mcp add -s user minecraft-mod-mcp -- npx -y minecraft-mod-mcp` |
+| Cursor | `.cursor/mcp.json` | `~/.cursor/mcp.json` |
+| Roo Code | `.roo/mcp.json` | グローバルの `mcp_settings.json`。**Edit Global MCP** から開く |
+| Cline | — | **MCP Servers → Configure → Configure MCP Servers** から開く |
+| Gemini CLI | `.gemini/settings.json` | `~/.gemini/settings.json` |
+| Qwen Code | `.qwen/settings.json` | `~/.qwen/settings.json` |
+| iFlow CLI | `.iflow/settings.json` | `~/.iflow/settings.json` |
+| Kimi Code CLI | `.kimi-code/mcp.json` | `~/.kimi-code/mcp.json` |
+| Kiro | `.kiro/settings/mcp.json` | `~/.kiro/settings/mcp.json` |
+| Claude Desktop | — | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`; Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
 
-### Cline
+Windowsでは `npx` の起動に失敗するホスト向けに、`"command": "cmd"` と `"args": ["/c", "npx", "-y", "minecraft-mod-mcp"]` を使います。
 
-VS Code AIコーディング拡張機能。
+### 独自形式を持つホスト
 
-**設定方法**: VS Codeの設定（`Ctrl+,`）を開き、`cline.mcpServers`を検索するか、`settings.json`に追加します:
-
-```json
-{
-  "cline.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Roo Code
-
-コード作成とリファクタリングのためのインテリジェントなVS Code拡張機能。
-
-**設定方法**: VS Codeの`settings.json`に追加します（Clineと同じ形式）:
-
-```json
-{
-  "roo.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Kilo Code
-
-コード生成とプロジェクト管理のための効率的なVS Codeプラグイン。
-
-**設定方法**: VS Codeの`settings.json`に追加します:
-
-```json
-{
-  "kilo.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### GitHub Copilot
-
-GitHubのVS Code向けAIペアプログラマー。
-
-**設定方法**: ワークスペースに`.github/copilot-instructions.md`を作成するか、VS Codeの設定からMCPを構成します:
-
-```json
-{
-  "github.copilot.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### GitHub Copilot CLI
-
-コマンドライン向けGitHub Copilot。
-
-**設定方法**: 環境変数を設定するか、`gh copilot config`を使用します:
-
-```bash
-# GitHub Copilot CLI does not load MCP servers from an env var.
-# Use a stdio-capable MCP host instead, e.g. Claude Code:
-#   claude mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp
-```
-
-### CodeBuddy / WorkBuddy
-
-AI駆動のフルスタックインテリジェントプログラミングツール。
-
-**設定方法**: プロジェクトルートまたはワークスペースに`mcp.json`を作成します:
+**VS Code**（GitHub Copilot）——ワークスペースルートの `.mcp.json`。すべてのワークスペース共通なら `~/.copilot/mcp-config.json`:
 
 ```json
 {
   "mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### TRAE
-
-様々な開発タスクを自律的に完了できるAIエディタ。
-
-**設定方法**: **Settings → MCP Servers → Add Server**に移動します:
-
-- **Name**: `minecraft-mcp`
-- **Transport**: stdio
-- **URL**: `npx -y minecraft-mod-mcp`
-
-### ZCode
-
-強力なAIエージェントと既存のツールチェーンを組み合わせます。
-
-**設定方法**: `~/.zcode/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Lingma
-
-インテリジェントプログラミングアシスタント。
-
-**設定方法**: **Settings → MCP → Add Server**に移動します:
-
-- **Name**: `minecraft-mcp`
-- **Transport**: stdio
-- **URL**: `npx -y minecraft-mod-mcp`
-
-### Qoder
-
-実用的なソフトウェアのためのエージェントプログラミングプラットフォーム。
-
-**設定方法**: `~/.qoder/mcp.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Droid
-
-エンドツーエンドのワークフロー向けエンタープライズ級ターミナルAIコーディングエージェント。
-
-**設定方法**: `~/.droid/mcp.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Crush
-
-CLIとTUIインターフェースをサポートするターミナルAIプログラミングツール。
-
-**設定方法**: `~/.crush/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Goose
-
-ローカル実行と自動化エンジニアリングタスクをサポートするAIエージェントツール。
-
-**設定方法**: `~/.config/goose/mcp.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Deep Code
-
-DeepSeek搭載のコーディングアシスタント。
-
-**設定方法**: `~/.deepcode/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Reasonix
-
-推論特化型AIコーディングツール。
-
-**設定方法**: `~/.reasonix/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Langcli
-
-CLIベースのAIコーディングアシスタント。
-
-**設定方法**: `~/.langcli/config.yaml`を編集します:
-
-```yaml
-mcp_servers:
-  minecraft-mcp:
-    type: stdio
-    command: ["npx", "-y", "minecraft-mod-mcp"]
-```
-
-### Oh My Pi
-
-多目的AIエージェントプラットフォーム。
-
-**設定方法**: `~/.oh-my-pi/mcp.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Pi
-
-軽量AIコーディングコンパニオン。
-
-**設定方法**: `~/.pi/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
----
-
-## 汎用エージェントツール
-
-### OpenClaw
-
-Skills拡張機能を備えたローカル実行型オープンソースAIアシスタント。
-
-**設定方法**: ワークスペースの`openclaw.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Cherry Studio
-
-複数モデル統合をサポートするAIアプリケーションIDE。
-
-**設定方法**: **Settings → MCP Servers → Add**に移動します:
-
-- **Name**: `minecraft-mcp`
-- **Transport**: stdio
-- **URL**: `npx -y minecraft-mod-mcp`
-
-### Hermes Agent
-
-永続的メモリを備えたオープンソースの自己進化型AIエージェント。
-
-**設定方法**: `~/.hermes/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### AstrBot
-
-AI駆動のボットフレームワーク。
-
-**設定方法**: `astrbot_config.json`を編集します:
-
-```json
-{
-  "mcp_servers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### nanobot
-
-様々なタスク向けの軽量AIエージェント。
-
-**設定方法**: `~/.nanobot/config.json`を編集します:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
----
-
-## HTTP REST API直接アクセス
-
-MCPプロトコルをネイティブサポートしていないツールの場合、HTTP REST APIを介してMinecraft Mod MCPサーバーと直接やり取りできます:
-
-```bash
-# ヘルスチェック
-curl http://localhost:9876/api/status
-
-# コマンドを実行
-curl -X POST http://localhost:9876/api/cmd \
-  -H "Authorization: Bearer $MC_MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"cmd":"screenshot","params":{}}'
-
-# スクリーンショットを撮影
-curl -H "Authorization: Bearer $MC_MCP_TOKEN" http://localhost:9876/api/screenshot
-
-# イベントを購読（SSEストリーム）
-curl -H "Authorization: Bearer $MC_MCP_TOKEN" http://localhost:9876/api/events
-```
-
-> **認証**: ランチャーで起動したゲームでは、`/api/status` を除く上記すべての呼び出しに Bearer トークンが必要です。トークンは `MC_MCP_TOKEN` 環境変数（設定している場合）、それ以外は `.minecraft/mcp_launcher/mcp-token` ファイルの内容です。トークンを設定せずに自分で起動したゲームでは、このヘッダーは不要です。
-
-### 一般的なコマンド
-
-| コマンド | 説明 |
-|---------|-------------|
-| `screenshot` | Minecraftウィンドウのスクリーンショットを撮影 |
-| `screenshot_to_file` | スクリーンショットを撮影し、ローカルファイルに保存（`{"cmd":"screenshot_to_file","params":{"path":"vtty/mc.png"}}`） |
-| `click` | (x, y)座標をクリック |
-| `press_key` | キーボードキーを押す |
-| `type_text` | テキスト文字列を入力 |
-| `scroll` | マウススクロールを実行 |
-| `execute_command` | Minecraftのスラッシュコマンドを実行 |
-| `get_player_info` | プレイヤーの位置と状態を取得 |
-| `get_world_info` | ワールド情報を取得 |
-
----
-
-## ビジュアル認識統合
-
-Minecraft Mod MCPを**視覚対応MCPサーバー**と組み合わせることで、AIエージェントがゲーム内で起きていることを*見て理解*できるようになります — UIテキストの読み取り、エラーの診断、レイアウトの分析などが可能です。
-
-### 仕組み
-
-1. Minecraft Mod MCPが`screenshot_to_file`でスクリーンショットを撮影し、ローカルファイルに保存します
-2. 視覚MCPサーバーがそのファイルを読み取り、分析します
-3. AIエージェントが両方を調整します — スクリーンショット → 分析 → アクション
-
-```mermaid
-flowchart TD
-    A["AI Agent"]
-    A --> B["Minecraft Mod MCP<br/>screenshot_to_file<br/>→ screenshots/vtty/mc_screen.png"]
-    A --> C["Vision MCP<br/>analyze screenshot<br/>→ report what it sees"]
-    A --> D["Minecraft Mod MCP<br/>click x=400,y=300<br/>→ enters game"]
-```
-
-### GLM Vision MCP Server
-
-[GLM Vision MCP Server](https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server) (`@z_ai/mcp-server`) は、GLM-4.6Vを搭載したローカルMCPサーバーで、以下の機能を提供します：
-
-| ツール | ユースケース |
-|------|----------|
-| `ui_to_artifact` | UIスクリーンショットをコード、プロンプト、デザイン仕様に変換 |
-| `extract_text_from_screenshot` | ゲームUI（チャット、看板、メニュー）からテキストをOCR抽出 |
-| `diagnose_error_screenshot` | ゲーム内のエラーダイアログとスタックトレースを解析 |
-| `understand_technical_diagram` | レッドストーン回路や設計図を読み取り |
-| `analyze_data_visualization` | ゲーム内の統計情報やダッシュボードを読み取り |
-| `image_analysis` | ゲームシーンの一般的な視覚理解 |
-| `ui_diff_check` | ビフォー/アフターのスクリーンショットを比較 |
-
-**インストール** (Node.js >= 18が必要):
-
-```bash
-# Claude Code
-claude mcp add -s user zai-mcp-server --env Z_AI_API_KEY=<your_zhipu_api_key> -- npx -y "@z_ai/mcp-server"
-
-# Manual config (Cline, Roo Code, Kilo Code, etc.)
-{
-  "mcpServers": {
-    "zai-mcp-server": {
+    "minecraft-mod-mcp": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@z_ai/mcp-server"],
-      "env": {
-        "Z_AI_API_KEY": "<your_zhipu_api_key>",
-        "Z_AI_MODE": "ZHIPU"
+      "args": ["-y", "minecraft-mod-mcp"]
+    }
+  }
+}
+```
+
+以前の `.vscode/mcp.json`（`servers` キー）と `code --add-mcp` もまだ使えますが、VS Codeはこれらを非推奨のエディター管理設定としています。
+
+**OpenCode** — プロジェクトルートの `opencode.json`。全プロジェクト共通なら `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "minecraft-mod-mcp"]
       }
     }
   }
 }
 ```
 
-> **スクリーンショットの作業フォルダー**: `screenshot_to_file` はゲームの `screenshots` ディレクトリ内にのみ書き込みます。`vtty/mc.png` のような相対パスはそこで解決され、範囲外の絶対パスは拒否されます。作業フォルダーは `-Dmcp.screenshot.dir`（JVM 引数）や `MC_MCP_SCREENSHOT_DIR`（環境変数）で変更できます。返された `file` の値をビジョンツールに渡してください。
+または: `opencode mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`。
 
-> **注意**: ビジョンMCPはディスクからファイルを読み取るため、ビジョンツールを呼び出す前に必ず`screenshot_to_file`（`screenshot`ではない）を使用してください。AIエージェントは`screenshot_to_file`の呼び出し時にファイルパスを指定できます。
+**Codex CLI** — `~/.codex/config.toml`:
 
-### 操作例
+```toml
+[mcp_servers.minecraft-mod-mcp]
+command = "npx"
+args = ["-y", "minecraft-mod-mcp"]
+```
 
-1. AIエージェントに次のように依頼します：*"Minecraftのスクリーンショットを撮影して`vtty/mc.png`に保存し、画面に表示されている内容を分析して、新しいゲームを開始するためにどのボタンをクリックすればよいか教えてください。"*
-2. エージェントが`minecraft-mcp` → `screenshot_to_file` → ファイル保存
-3. エージェントが`zai-mcp-server` → `extract_text_from_screenshot` → UIテキスト読み取り
-4. エージェントが見た内容と次にすべきことを報告します
+または: `codex mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`。
 
-### その他のビジョンツール
+**ZCode** — プロジェクトなら `.zcode/config.json`、全ワークスペース共通なら `~/.zcode/cli/config.json`:
 
-| ツール | 説明 |
-|------|------|
-| [Claude built-in vision](https://docs.anthropic.com/en/docs/claude/vision) | Claudeはネイティブで画像を理解 — スクリーンショットファイルを貼り付けるか参照するだけ |
-| [GPT-4o / GPT-4V](https://platform.openai.com/docs/guides/vision) | OpenAIビジョンモデル、OpenAI互換クライアントから利用可能 |
-| [Gemini Vision](https://ai.google.dev/gemini-api/docs/vision) | GoogleのビジョンAPI、Gemini互換ツールで利用可能 |
-| [Qwen-VL](https://github.com/QwenLM/Qwen-VL) | オープンソースの視覚言語モデル、セルフホスト環境に適しています |
+```json
+{
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "stdio",
+        "command": "npx",
+        "args": ["-y", "minecraft-mod-mcp"]
+      }
+    }
+  }
+}
+```
 
-> ビジョン機能を持つLLLやMCPサーバーであれば、同じパイプラインで使用できます — 重要なのは、最初に`screenshot_to_file`を使ってスクリーンショットをディスクに保存することです。
+`command` は文字列で、引数は `args` に置きます。ここで配列にするとMCP設定ページが壊れます。ZCodeは `.agents/mcp.json` の標準的な `mcpServers` ブロックも読みますが、ZCode設定がMCPサーバーを定義していないスコープに限られます。
 
----
+**DeepSeek Harness** (`dsh`) — この行を `~/.dsh/cordis.patch.yml`（全プロファイル）または `~/.dsh/profiles/<name>/cordis.patch.yml`（単一プロファイル）にマージしてください。既存のパッチファイルを上書きしてはいけません。無関係な行が含まれていることがあります。
+
+```yaml
+- insert:
+    - id: minecraft-mod-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: minecraft-mod-mcp
+        transport: stdio
+        command: npx
+        args: ['-y', 'minecraft-mod-mcp']
+        env: {}
+        cwd: !!js process.cwd()
+```
+
+一回きりの用途では、この行を専用のファイルに置き、`dsh web --patch <file>` で起動します。ツールは `mcp__minecraft-mod-mcp__<tool>` という形で現れます。
+
+**設定UIから設定するホスト** — TRAE、Qoder、Lingma、Kilo Code、Cherry Studio、JetBrains AI Assistant、Junie: 設定のMCPページを開き（JetBrainsでは **Settings → Tools → `<assistant>` → MCP**）、トランスポート **stdio**、コマンド `npx`、引数 `-y minecraft-mod-mcp` でサーバーを追加します。
+
+**その他のMCPホスト** — 同じコマンドでローカルのstdioサーバーを登録します。
+
+## 仕組み
+
+```mermaid
+flowchart LR
+    A["AIホスト"] -- "stdio上のMCP" --> B["minecraft-mod-mcp ブリッジ<br/>npx -y minecraft-mod-mcp"]
+    B -- "127.0.0.1 上のHTTP<br/>/api/cmd · /api/screenshot · /api/status" --> C["ゲーム内MOD<br/>Forge · Fabric · NeoForge"]
+    C -- "リフレクション" --> D["Minecraft 1.7.2 – 26.3"]
+```
+
+- 接続していないときはいつでも、ブリッジは `127.0.0.1` 上の **9876から9000まで** の各ポートに `/api/status` を要求してゲームを探します。ポートをハードコードしないでください。
+- 複数のゲームが動いている場合、自分が起動したゲームを優先し、次に最後に通信したゲーム、それでもなければポート番号が最も大きいゲームを選びます。
+- `enter_control_mode` には同意が必要です。ブリッジが起動したゲーム（`launch_minecraft`、`serve`、CLI）には最初から同意があります。ユーザーが手動で起動したゲームは、`-Dmcp.remote_control=true` を付けて起動された場合にだけ同意があり、それ以外ではユーザーが先にゲーム内で制御を引き渡します。`Esc` を押し、右上隅のMCPボタンをクリックします。
+- Minecraftのウィンドウから離れると一時停止画面が開き、入力も中断されます。ただし、制御モード中はそれを抑えるビルドでは開きません（Fabricのビルドはすべて該当します）。作業が済んだら `exit_control_mode` を呼び出してください。ユーザーが右上隅のMCPボタンをクリックしても制御モードは終了します。
+
+## 運用ルール
+
+1. **クリックの前に見る。** `get_screen_buttons`（または `enumerate_widgets`）が、IDとラベル付きですべてのボタンを一覧します。スクリーンショットから推測したピクセル座標より `click_button_id` の方が確実です。
+
+2. **入力には制御モードが必要。** 下の *制御* 付きのツールはすべて、`enter_control_mode` が成功するまで失敗します。`exit_control_mode` はキーボードとマウスをユーザーに返します。
+
+3. **スクリーンショットは二方向に使える。** `screenshot` は、画像を表示できるホスト向けに座標グリッド付きの画像を返します。`screenshot_to_file` は外部のビジョンツール向けにPNGを書き出します。
+
+4. **ロード時間を見込む。** 起動後、ワールド切り替え後、画面を開くクリックの後は、盲目的に再試行するのではなく、`wait` を数秒実行してからもう一度確認します。
+
+5. **自分が起動したものだけ止める。** `kill_minecraft` はブリッジが起動したゲームを終了させます。ユーザーが起動したゲームの後始末はユーザーのものです。
+
+## ツール
+
+ホストは各ツールのパラメータを表示します。*制御* は制御モードを必要とするツールの印です。
+
+| グループ | ツール |
+|-------|-------|
+| セッション | `ping`, `get_minecraft_status`, `wait` |
+| 画面の読み取り | `screenshot`, `screenshot_to_file`, `get_screen_buttons`, `enumerate_widgets` |
+| ワールドの読み取り | `get_player_info`, `get_world_info`, `debug_fields` |
+| 制御モード | `enter_control_mode`, `exit_control_mode`, `release_mouse`, `overlay_click` |
+| 画面 (*制御*) | `click_button_id`, `click_button_index`, `click`, `scroll`, `scroll_at`, `mouse_drag`, `type_text`, `paste_text`, `press_key`, `hotkey`, `switch_tab` |
+| ゲームプレイ (*制御*) | `right_click`, `use_item`, `place_block`, `set_view_angle`, `look_delta`, `execute_command` |
+| チャットと画面 | `open_chat`, `close_screen` |
+| ゲーム状態 | `set_gamemode`, `pause_game` |
+| インスタンス | `list_supported_versions`, `list_installed_versions`, `install_version`, `launch_minecraft`, `kill_minecraft`, `detect_java` |
+| サーバー | `install_server`, `launch_server`, `serve` |
+| アカウント | `list_accounts`, `create_offline_account` |
+
+## ゲームの起動と管理
+
+| 目的 | MCPツール | CLI |
+|------|----------|-----|
+| 対応バージョンの一覧 | `list_supported_versions` | `npx -y minecraft-mod-mcp list` |
+| モッドローダーを指定してバージョンをインストール | `install_version` | `npx -y minecraft-mod-mcp install <version> --loader <forge\|fabric\|neoforge>` |
+| クライアントを起動 | `launch_minecraft` | `npx -y minecraft-mod-mcp launch <version> --loader <forge\|fabric\|neoforge>` |
+| 専用サーバーを起動 | `launch_server` | `npx -y minecraft-mod-mcp server <version>` |
+| サーバーと、それに参加するクライアントを起動 | `serve` | `npx -y minecraft-mod-mcp serve <version>` |
+| オフラインアカウントを作成 | `create_offline_account` | `npx -y minecraft-mod-mcp auth offline <name>` |
+| 接続状態を表示 | `get_minecraft_status` | `npx -y minecraft-mod-mcp status` |
+
+バージョンは通常の Minecraft ディレクトリ（`~/.minecraft`、Windows では存在すれば `%APPDATA%\.minecraft`）の `versions` フォルダにインストールされます。ランチャーが管理するほかのもの（JDK、MODを格納するゲームディレクトリ、専用サーバー）は同じディレクトリ内の `mcp_launcher` フォルダに置かれます。完全なリファレンス: [CLI使用ガイド](./CLI.md)。
+
+## ヘッドレス Linux
+
+- ブリッジはstdioプロセスで、Nodeが動く場所ならどこでも動きます。SSH越し、コンテナ内、WSL内でも。
+- クライアントにはディスプレイが必要です。X11またはWaylandのセッションを使うか、起動をXvfbで包んでください — スクリーンショットはそこでも機能し続けます:
+
+```bash
+xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch 1.21.11 --loader forge
+```
+
+- 専用サーバー（`launch_server`、`serve`）にはディスプレイが不要です。
+- ブリッジ単体を確認するには: `npx -y minecraft-mod-mcp status`。ゲームを動かさないのなら `npx -y minecraft-mod-mcp mcp --no-discover` で起動します。
+
+## ビジョンモデル
+
+ビジョンモデルに画面を読ませるには、`screenshot_to_file` を呼び出し、返された `file` パスをビジョンツール（ホスト自身の画像入力、または [GLM Vision MCP Server](https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server) のようなビジョンMCPサーバー）に渡します。ファイルはゲームの `screenshots` ディレクトリ内に置かれます。相対パスはそこで解決され、その外側のパスは拒否されます。
 
 ## トラブルシューティング
 
-1. **接続拒否**: MCPデーモンが実行中（`just daemon`）で、Minecraftクライアントが起動していることを確認してください。
-2. **SSEタイムアウト**: 一部のツールは、一定時間操作がないとSSEから切断される場合があります。ツールまたはSSE接続を再起動してください。
-3. **ポート競合**: ポート9876が使用中の場合は、`MCP_PORT`環境変数またはシステムプロパティ`mcp.server.port`で別のポートを設定してください。
-4. **ファイアウォール**: ファイアウォールが`localhost:9876`への接続を許可していることを確認してください。
+| 症状 | 原因と対処 |
+|---------|---------------|
+| `Mod not connected` | MOD入りのゲームが動いていないか、まだロード中です。待ってから `ping` をもう一度呼び出す — または `launch_minecraft`。 |
+| ホストがサーバーの起動に失敗したと報告する | `npx` が見つからない（Node.js 20以降をインストール）か、初回実行がまだパッケージをダウンロード中です。ターミナルで `npx -y minecraft-mod-mcp --help` を実行し、本当のエラーを確認します。 |
+| `enter_control_mode` が拒否される | ゲームがブリッジから起動されていません。ユーザーに `Esc` を押して右上隅のMCPボタンをクリックするよう依頼するか、`launch_minecraft` で再起動します。ForgeとNeoForgeの1.21.11および26.xのビルドにはこのボタンがなく、再起動するしかありません。 |
+| 間違ったゲームを操作している | 複数のインスタンスが動いています。余分なものを閉じるか、`MC_MCP_PORT` か `-Dmcp.port` で対象のゲームに一番大きいポートを割り当てます（ブリッジ自身が起動したゲームが常に優先されます）。 |
+| Linuxでクライアントが起動しない | ディスプレイがありません。「ヘッドレス Linux」の節を参照。 |
+| ポート9876が使用中 | 対処は不要です。MODは9875、9874、… 9000へ下がり、ブリッジは範囲全体を走査します。 |
+| ポート9876を指す `sse` や `url` の設定が何もしない | MODはMCPサーバーではありません。削除してstdioブリッジを使います。 |
 
-> 問題や質問がある場合は、[GitHubリポジトリ](https://github.com/langyo/minecraft-mod-mcp)でIssueを作成してください。
+## 環境変数
+
+ユーザーが手動で起動するゲーム向けに、それぞれ同等のJVMフラグがあります。
+
+| 変数 | JVMフラグ | 効果 |
+|----------|----------|--------|
+| `MC_MCP_PORT` | `-Dmcp.port` | 9876 → 9000 のフォールバックの代わりに、MODのポートを固定します。この範囲内にしてください。ブリッジは他をスキャンしません。 |
+| `MC_MCP_TOKEN` | `-Dmcp.token` | MODがすべてのコマンドで要求するベアラートークン。ランチャーは自分で一つを設定します。 |
+| `MC_MCP_REMOTE_CONTROL` | `-Dmcp.remote_control` | 手動起動のゲームがリモートの `enter_control_mode` を受け付けられるようにします。 |
+| `MC_MCP_SCREENSHOT_DIR` | `-Dmcp.screenshot.dir` | `screenshot_to_file` の作業ディレクトリを移動します。 |
+| `MC_MCP_BACKGROUND_INPUT` | `-Dmcp.background_input` | エージェントの入力が実際のデスクトップカーソルを動かさないようにします（Windows）。 |
+| `MC_MCP_BIND` | `-Dmcp.bind` | MODをループバックの外に公開します。トークンが必要です。 |
+
+MCP非対応のホストは、同じコマンドをHTTP経由でMODに送れます（`{"cmd":"screenshot"}` を付けた `POST /api/cmd`）。トークンの規則はREADMEの *Security of the HTTP API* の節にあります。
+
+> ほかに何か必要ですか？ [GitHubリポジトリ](https://github.com/langyo/minecraft-mod-mcp) でIssueを開いてください。

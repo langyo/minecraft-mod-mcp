@@ -1,18 +1,18 @@
 <!-- markdownlint-disable MD033 MD041 MD036 -->
 <div align="center">
 
-<img src="../../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
+<img src="../logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
 
 # Minecraft Mod MCP
 
 **Kit de développement de mods assisté par IA**
 
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](../../LICENSE-MIT)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT)
 [![Java](https://img.shields.io/badge/java-8--25-red.svg)](https://www.java.com/)
 [![Release](https://img.shields.io/github/v/release/langyo/minecraft-mod-mcp)](https://github.com/langyo/minecraft-mod-mcp/releases)
 [![npm](https://img.shields.io/npm/v/minecraft-mod-mcp)](https://www.npmjs.com/package/minecraft-mod-mcp)
 
-**[English](../../README.md)** &bull; **[简体中文](../zhs/README.md)** &bull; **[繁體中文](../zht/README.md)** &bull; **[日本語](../ja/README.md)** &bull; **[한국어](../ko/README.md)** &bull; **Français** &bull; **[Español](../es/README.md)** &bull; **[Русский](../ru/README.md)**
+**[English](https://github.com/langyo/minecraft-mod-mcp/blob/master/README.md)** &bull; **[简体中文](../zh-Hans/README.md)** &bull; **[繁體中文](../zh-Hant/README.md)** &bull; **[日本語](../ja/README.md)** &bull; **[한국어](../ko/README.md)** &bull; **Français** &bull; **[Español](../es/README.md)** &bull; **[Русский](../ru/README.md)**
 
 </div>
 <!-- markdownlint-enable MD033 MD041 MD036 -->
@@ -57,6 +57,8 @@ Minecraft Mod MCP est un outil d'assistance IA **pour les développeurs de mods*
 
 ---
 
+<a id="pour-commencer"></a>
+
 ## Pour commencer
 
 ### 1. Installer le mod
@@ -84,7 +86,7 @@ Lancez le jeu avec votre modloader. Le mod démarre automatiquement un serveur H
 
 ### 4. Connecter votre IA
 
-**[→ Guide d'intégration des outils IA](./AI-TOOLS.md)** — instructions pas à pas pour Claude Code, Cursor, Cline, Copilot et plus de 20 autres outils IA.
+**[→ Guide d'intégration des outils IA](./AI-TOOLS.md)** — une procédure de configuration en cinq étapes, plus le format de configuration pour Claude Code, Cursor, VS Code, ZCode, DeepSeek Harness, Codex, Gemini CLI et d'autres hôtes MCP.
 
 Ou collez ce lien à votre agent IA et laissez-le gérer la configuration :
 
@@ -123,9 +125,7 @@ La version MC et le loader sont confirmés lors de la poignée de main via `/api
 
 <details>
 <summary>📸 Capture d'écran — cliquer pour agrandir</summary>
-
 <img src="../screenshot.webp" alt="Capture d'écran de Minecraft Mod MCP" width="100%"/>
-
 </details>
 
 ```mermaid
@@ -148,7 +148,7 @@ Le mod exécute un serveur HTTP sur le port 9876 dans Minecraft. Votre outil IA 
 
 > Cette section s'adresse aux contributeurs. Si vous souhaitez simplement utiliser le mod, consultez [Pour commencer](#pour-commencer) ci-dessus.
 
-Consultez [CONTRIBUTING.md](../../CONTRIBUTING.md) pour la configuration de développement, la structure du projet et les directives de contribution.
+Consultez [CONTRIBUTING.md](https://github.com/langyo/minecraft-mod-mcp/blob/master/CONTRIBUTING.md) pour la configuration de développement, la structure du projet et les directives de contribution.
 
 ---
 
@@ -156,7 +156,7 @@ Consultez [CONTRIBUTING.md](../../CONTRIBUTING.md) pour la configuration de dév
 
 Sous licence, au choix :
 
-- Licence Apache, Version 2.0 ([LICENSE-APACHE](../../LICENSE-APACHE) ou http://www.apache.org/licenses/LICENSE-2.0)
-- Licence MIT ([LICENSE-MIT](../../LICENSE-MIT) ou http://opensource.org/licenses/MIT)
+- Licence Apache, Version 2.0 ([LICENSE-APACHE](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-APACHE) ou http://www.apache.org/licenses/LICENSE-2.0)
+- Licence MIT ([LICENSE-MIT](https://github.com/langyo/minecraft-mod-mcp/blob/master/LICENSE-MIT) ou http://opensource.org/licenses/MIT)
 
 à votre convenance.
