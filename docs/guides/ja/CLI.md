@@ -1,6 +1,6 @@
 # NPM MCP CLI 使用ガイド
 
-**[English](../en/CLI.md)** &bull; **[简体中文](../zhs/CLI.md)** &bull; **[繁體中文](../zht/CLI.md)** &bull; **日本語** &bull; **[한국어](../ko/CLI.md)** &bull; **[Français](../fr/CLI.md)** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
+**[English](../en/CLI.md)** &bull; **[简体中文](../zh-Hans/CLI.md)** &bull; **[繁體中文](../zh-Hant/CLI.md)** &bull; **日本語** &bull; **[한국어](../ko/CLI.md)** &bull; **[Français](../fr/CLI.md)** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
 
 > `minecraft-mod-mcp` パッケージは、Minecraft クライアントやサーバーの起動、バージョン管理、アカウント管理、Mod SDK のビルドをすべてコマンドラインから行えるフル機能の CLI を提供します。
 
@@ -138,7 +138,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--fullscreen` | `false` | クライアントをフルスクリーンで起動 |
 | `--width <px>` | `854` | クライアントウィンドウ幅 |
 | `--height <px>` | `480` | クライアントウィンドウ高さ |
-| `--port <port>` | 自動 | MCP ポート |
+| `--port <port>` | `25565` | サーバーポート |
 | `--mod-jar <path>` | — | 両方に注入する Mod JAR |
 | `--dry-run` | `false` | 計画のみ表示（実行しない） |
 

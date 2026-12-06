@@ -44,9 +44,29 @@ minecraft-mcp/
 │       └── src/                 # MCP server, port discovery, transport handlers
 ├── scripts/                     # Python build/test/launch scripts
 ├── docs/
-│   ├── guides/                  # User documentation (8 languages)
+│   ├── guides/                  # User documentation, one directory per language (8 languages);
+│   │                            # also the source tree of the Lagrange docs site
 │   └── research/                # Technical research per version/loader
 └── tests/                       # Test metadata and reference screenshots
+```
+
+### Documentation site
+
+`docs/guides` is rendered into a multilingual static site by [Lagrange](https://github.com/celestia-island/lagrange). Four conventions keep that build green:
+
+- Every subdirectory of `docs/guides` is one language book, and its name must be spelled exactly as in `[languages] order` of `docs/guides/lagrange.toml` — use the standard codes (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `fr`, `es`, `ru`), never abbreviations such as `zhs`/`zht`. A directory missing from the list is dropped from the build.
+- Each language carries a `SUMMARY.md` that drives the sidebar.
+- Shared assets live at the docs root (`docs/guides/logo.webp`, `screenshot.webp`) and are referenced from a language page as `../<file>`; files outside the tree (the root README, licenses) are linked by absolute URL, because they are not pages of the site.
+- Headings are rendered without an `id`, so a link to a section of the same page works on GitHub but is dead on the site. Refer to the section by name instead; where the link has to stay, precede the target heading with an anchor line such as `<a id="getting-started"></a>`. The site check refuses an in-page link without a target.
+
+The eight guides must stay in step: the same sections in the same order, with code blocks, tool names and commands copied verbatim. To preview the site locally (Node.js ≥ 22.18, pnpm, Rust and Python 3.11 or newer are required — the engine runs its build scripts as TypeScript, and the check reads `lagrange.toml` with the standard library):
+
+```bash
+git clone --depth 1 --branch v0.3.44 https://github.com/celestia-island/lagrange.git ../lagrange
+pnpm --dir ../lagrange/packages/webui install --no-frozen-lockfile
+pnpm --dir ../lagrange/packages/webui build:docs:all
+LAGRANGE_WEBUI_DIR="$PWD/../lagrange/packages/webui" cargo run --release --manifest-path ../lagrange/Cargo.toml -- build --src docs/guides --out _site
+python scripts/check_docs_site.py _site
 ```
 
 ## How It Works

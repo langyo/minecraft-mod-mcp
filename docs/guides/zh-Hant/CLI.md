@@ -1,6 +1,6 @@
 # NPM MCP CLI 使用指南
 
-**[English](../en/CLI.md)** &bull; **[简体中文](../zhs/CLI.md)** &bull; **繁體中文** &bull; **[日本語](../ja/CLI.md)** &bull; **[한국어](../ko/CLI.md)** &bull; **[Français](../fr/CLI.md)** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
+**[English](../en/CLI.md)** &bull; **[简体中文](../zh-Hans/CLI.md)** &bull; **繁體中文** &bull; **[日本語](../ja/CLI.md)** &bull; **[한국어](../ko/CLI.md)** &bull; **[Français](../fr/CLI.md)** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
 
 > `minecraft-mod-mcp` 套件提供功能完整的 CLI，用於啟動 Minecraft 客戶端、伺服器端、管理版本和帳戶，以及構建模組 SDK —— 全部透過命令列完成。
 
@@ -138,7 +138,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--fullscreen` | `false` | 客戶端全螢幕啟動 |
 | `--width <px>` | `854` | 客戶端視窗寬度 |
 | `--height <px>` | `480` | 客戶端視窗高度 |
-| `--port <port>` | 自動 | MCP 埠 |
+| `--port <port>` | `25565` | 伺服器埠 |
 | `--mod-jar <path>` | — | 雙方注入的模組 JAR |
 | `--dry-run` | `false` | 僅列印計畫，不執行 |
 

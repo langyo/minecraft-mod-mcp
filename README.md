@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD033 MD041 MD036 -->
 <div align="center">
 
-<img src="docs/logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
+<img src="docs/guides/logo.webp" alt="Minecraft Mod MCP logo" width="200"/>
 
 # Minecraft Mod MCP
 
@@ -12,7 +12,7 @@
 [![Release](https://img.shields.io/github/v/release/langyo/minecraft-mod-mcp)](https://github.com/langyo/minecraft-mod-mcp/releases)
 [![npm](https://img.shields.io/npm/v/minecraft-mod-mcp)](https://www.npmjs.com/package/minecraft-mod-mcp)
 
-**English** &bull; **[简体中文](docs/guides/zhs/README.md)** &bull; **[繁體中文](docs/guides/zht/README.md)** &bull; **[日本語](docs/guides/ja/README.md)** &bull; **[한국어](docs/guides/ko/README.md)** &bull; **[Français](docs/guides/fr/README.md)** &bull; **[Español](docs/guides/es/README.md)** &bull; **[Русский](docs/guides/ru/README.md)**
+**English** &bull; **[简体中文](docs/guides/zh-Hans/README.md)** &bull; **[繁體中文](docs/guides/zh-Hant/README.md)** &bull; **[日本語](docs/guides/ja/README.md)** &bull; **[한국어](docs/guides/ko/README.md)** &bull; **[Français](docs/guides/fr/README.md)** &bull; **[Español](docs/guides/es/README.md)** &bull; **[Русский](docs/guides/ru/README.md)**
 
 </div>
 <!-- markdownlint-enable MD033 MD041 MD036 -->
@@ -84,7 +84,7 @@ Launch the game with your modloader. The mod starts an HTTP server on port 9876 
 
 ### 4. Connect Your AI
 
-**[→ AI Tool Integration Guide](docs/guides/en/AI-TOOLS.md)** — step-by-step for Claude Code, Cursor, Cline, Copilot, and 20+ other AI tools.
+**[→ AI Tool Integration Guide](docs/guides/en/AI-TOOLS.md)** — a five-step setup procedure plus the config for Claude Code, Cursor, VS Code, ZCode, DeepSeek Harness, Codex, Gemini CLI and other MCP hosts.
 
 Or paste this link to your AI agent and let it handle the setup:
 

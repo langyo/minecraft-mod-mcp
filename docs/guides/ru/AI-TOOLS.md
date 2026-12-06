@@ -1,157 +1,33 @@
 # Руководство по интеграции с AI-инструментами
 
-**[English](../en/AI-TOOLS.md)** &bull; **[简体中文](../zhs/AI-TOOLS.md)** &bull; **[繁體中文](../zht/AI-TOOLS.md)** &bull; **[日本語](../ja/AI-TOOLS.md)** &bull; **[한국어](../ko/AI-TOOLS.md)** &bull; **[Français](../fr/AI-TOOLS.md)** &bull; **[Español](../es/AI-TOOLS.md)** &bull; **Русский**
+**[English](../en/AI-TOOLS.md)** &bull; **[简体中文](../zh-Hans/AI-TOOLS.md)** &bull; **[繁體中文](../zh-Hant/AI-TOOLS.md)** &bull; **[日本語](../ja/AI-TOOLS.md)** &bull; **[한국어](../ko/AI-TOOLS.md)** &bull; **[Français](../fr/AI-TOOLS.md)** &bull; **[Español](../es/AI-TOOLS.md)** &bull; **Русский**
 
-> **🤖 Для ИИ-агентов**: Если пользователь просит вас подключиться к Minecraft, добавьте эту конфигурацию MCP-сервера и используйте более 35 инструментов, перечисленных в конце этого руководства:
+> **Для ИИ-агентов.** Когда вас просят подключиться к Minecraft, выполняйте описанный ниже порядок настройки шаг за шагом. Одно правило не подлежит обсуждению: игра достижима только через **stdio-мост `minecraft-mod-mcp`**, запускаемый командой `npx -y minecraft-mod-mcp`. Внутриигровой мод говорит по обычному HTTP; это не MCP-сервер, поэтому MCP-клиент, направленный на `http://localhost:9876/…`, никогда не увидит и не вызовет ни один инструмент.
 >
-> ```json
-> {
->   "mcpServers": {
->     "minecraft-mcp": {
->       "type": "local",
->       "command": ["npx", "-y", "minecraft-mod-mcp"]
->     }
->   }
-> }
-> ```
->
-> **Для пользователей**: Просто вставьте URL этой страницы вашему ИИ-агенту, и он настроится автоматически. Ручная настройка не требуется.
+> **Для людей.** Вставьте своему агенту URL этой страницы — он сам настроит всё описанное ниже.
 
-<!-- bridge-fix -->
-> ⚠️ **Important / 重要 / Важно**: Connect via the **stdio bridge** `npx -y minecraft-mod-mcp` (MCP `type: "local"`),
-> **not** by pointing `"type":"sse"` at `http://localhost:9876/api/events`. The mod's `/api/events` is a plain
-> debug SSE stream and is **not** an MCP transport — an SSE config will fail to list or call any tool.
-> The bridge is the only component that speaks MCP and auto-discovers which port the game is on (9876→9000).
-> See the [English guide](../en/AI-TOOLS.md) for the authoritative, up-to-date instructions.
+## Порядок настройки
 
----
+1. **Проверьте окружение.** На `PATH` должен быть Node.js 20 или новее (`node --version`). Больше ничего не требуется — ни Python, ни `just`, ни клона этого репозитория. Игнорируйте старые инструкции, упоминающие `just daemon`: этот скрипт — внутренний тестовый стенд.
 
-## Быстрая настройка
+2. **Зарегистрируйте мост.** Пропишите в своём хосте определение сервера из описанного ниже раздела «Настройка по инструментам» и перезагрузите его; повторяйте, пока инструменты `minecraft-mod-mcp` не появятся в списке ваших инструментов.
 
-Большинство AI-инструментов используют одинаковую конфигурацию MCP на основе SSE. Добавьте это в файл конфигурации вашего инструмента:
+3. **Найдите запущенную игру.** Вызовите `ping`. Ответ `pong` означает, что игра с модом запущена и мост привязан к ней. Ошибка `Mod not connected` означает, что игр не нашлось: вызовите `list_supported_versions`, затем `launch_minecraft` с версией и загрузчиком модов, которые попросил пользователь. Мост установит версию и мод, после чего запустит клиент на Java, найденном на машине; недостающий JDK скачивают только команды `launch` и `serve` CLI, описанные ниже. Прежде чем скачивать, спросите: новая версия может занимать несколько гигабайт.
+
+4. **Проверьте результат.** `get_minecraft_status` возвращает `connected: true` и `port`, на котором ответил мод.
+
+5. **Работайте.** Сначала наблюдайте, затем действуйте: `screenshot` → `get_screen_buttons` → `enter_control_mode` → кликните и введите текст → снова `screenshot`.
+
+## Настройка по инструментам
+
+Каждый хост получает один и тот же stdio-сервер: `npx -y minecraft-mod-mcp`. Различается только файл, в котором он прописан.
+
+### Хосты, читающие JSON `mcpServers`
 
 ```json
 {
   "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-Расположение файлов конфигурации:
-
-| Инструмент | Файл конфигурации |
-|------|-------------|
-| Claude Code, OpenCode, CodeBuddy, WorkBuddy | `.mcp.json` в корне проекта |
-| Cursor | `.cursor/mcp.json` в корне проекта |
-| Cline, Roo Code, Kilo Code | VS Code `settings.json` |
-| Claude Desktop | `claude_desktop_config.json` (пути для ОС см. ниже) |
-| Другие | См. разделы ниже |
-
-> См. [инструкции по каждому инструменту](#инструменты-для-агентов-программирования) ниже для точных путей, настройки через интерфейс и специфичных форматов.
-
----
-
-## HTTP-эндпоинты Minecraft Mod MCP
-
-Сервер Minecraft Mod MCP предоставляет следующие HTTP-эндпоинты (порт по умолчанию: **9876**):
-
-| Эндпоинт | Метод | Описание |
-|----------|--------|-------------|
-| `/api/status` | GET | Проверка работоспособности |
-| `/api/cmd` | POST | Диспетчеризация JSON-RPC команд (тело: `{"cmd":"...", "params":{...}}`) |
-| `/api/screenshot` | GET | Сделать скриншот, возвращает PNG в base64 |
-| `/api/events` | GET | Поток SSE (Server-Sent Events) для истории вызовов в реальном времени |
-| `/api/calls` | GET | Возвращает последние 50 событий вызовов в виде JSON-массива |
-
-> **Необходимые условия**: Убедитесь, что демон Minecraft Mod MCP запущен и клиент Minecraft с модом MCP подключён. Выполните `npx -y minecraft-mod-mcp` (the bridge auto-discovers the game) or launch a client via the `launch_minecraft` tool.
-
----
-
-## Методы интеграции
-
-Большинство AI-инструментов для программирования поддерживают **Model Context Protocol (MCP)** для подключения к внешним серверам. К серверу Minecraft Mod MCP можно подключиться через:
-
-- **MCP (stdio bridge — required)**: run `npx -y minecraft-mod-mcp`. This is the only MCP-compatible transport; the bridge auto-discovers the game's port (9876→9000). The mod's `/api/events` is not an MCP transport.
-- **HTTP REST API**: Отправляйте POST-запросы напрямую на `http://localhost:9876/api/cmd`
-
-В разделах ниже приведены инструкции по настройке для конкретных инструментов.
-
----
-
-## Инструменты для агентов программирования
-
-### Claude Code
-
-Терминальный AI-ассистент для программирования от Anthropic.
-
-**Настройка**: Создайте или отредактируйте `.mcp.json` в корне проекта:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-Либо используйте `claude mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
-
-### Claude Desktop / Claude for IDE
-
-Настольное приложение и версии плагинов для VS Code/JetBrains IDE.
-
-**Настройка**: Отредактируйте `claude_desktop_config.json`:
-
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-Для **Claude for IDE** (VS Code / JetBrains) настройка такая же — используйте файл `.mcp.json` в корне проекта.
-
-### OpenCode
-
-Терминальный агент программирования с открытым исходным кодом.
-
-**Настройка**: Создайте `.opencode.json` в корне проекта или отредактируйте `~/.config/opencode/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Cursor
-
-AI-ориентированный редактор кода с поддержкой пользовательских моделей.
-
-**Настройка**: Создайте `.cursor/mcp.json` в корне проекта:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
+    "minecraft-mod-mcp": {
       "command": "npx",
       "args": ["-y", "minecraft-mod-mcp"]
     }
@@ -159,497 +35,204 @@ AI-ориентированный редактор кода с поддержк�
 }
 ```
 
-Или через интерфейс: **Cursor Settings → MCP → Add new MCP Server**, type **stdio**, command `npx -y minecraft-mod-mcp`.
+| Хост | Уровень проекта | Уровень пользователя |
+|------|---------------|------------|
+| Claude Code | `.mcp.json` в корне проекта | `claude mcp add -s user minecraft-mod-mcp -- npx -y minecraft-mod-mcp` |
+| Cursor | `.cursor/mcp.json` | `~/.cursor/mcp.json` |
+| Roo Code | `.roo/mcp.json` | глобальный `mcp_settings.json`, открывается через **Edit Global MCP** |
+| Cline | — | открывается через **MCP Servers → Configure → Configure MCP Servers** |
+| Gemini CLI | `.gemini/settings.json` | `~/.gemini/settings.json` |
+| Qwen Code | `.qwen/settings.json` | `~/.qwen/settings.json` |
+| iFlow CLI | `.iflow/settings.json` | `~/.iflow/settings.json` |
+| Kimi Code CLI | `.kimi-code/mcp.json` | `~/.kimi-code/mcp.json` |
+| Kiro | `.kiro/settings/mcp.json` | `~/.kiro/settings/mcp.json` |
+| Claude Desktop | — | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`; Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
 
-### Cline
+Если хост под Windows не может запустить `npx`, укажите `"command": "cmd"` с `"args": ["/c", "npx", "-y", "minecraft-mod-mcp"]`.
 
-Расширение AI для программирования в VS Code.
+### Хосты с собственным форматом
 
-**Настройка**: Откройте настройки VS Code (`Ctrl+,`), найдите `cline.mcpServers` или добавьте в `settings.json`:
-
-```json
-{
-  "cline.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Roo Code
-
-Интеллектуальное расширение VS Code для написания и рефакторинга кода.
-
-**Настройка**: Добавьте в `settings.json` VS Code (тот же формат, что и для Cline):
-
-```json
-{
-  "roo.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Kilo Code
-
-Эффективный плагин VS Code для генерации кода и управления проектами.
-
-**Настройка**: Добавьте в `settings.json` VS Code:
-
-```json
-{
-  "kilo.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### GitHub Copilot
-
-AI-парный программист от GitHub в VS Code.
-
-**Настройка**: Создайте `.github/copilot-instructions.md` в рабочем пространстве или настройте MCP через настройки VS Code:
-
-```json
-{
-  "github.copilot.mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### GitHub Copilot CLI
-
-GitHub Copilot для командной строки.
-
-**Настройка**: Установите переменные окружения или используйте `gh copilot config`:
-
-```bash
-# GitHub Copilot CLI does not load MCP servers from an env var.
-# Use a stdio-capable MCP host instead, e.g. Claude Code:
-#   claude mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp
-```
-
-### CodeBuddy / WorkBuddy
-
-AI-инструмент для полнофункционального интеллектуального программирования.
-
-**Настройка**: Создайте `mcp.json` в корне проекта или рабочем пространстве:
+**VS Code** (GitHub Copilot) — `.mcp.json` в корне рабочей области или `~/.copilot/mcp-config.json` для всех рабочих областей:
 
 ```json
 {
   "mcpServers": {
-    "minecraft-mcp": {
-      "command": "npx",
-      "args": ["-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### TRAE
-
-AI-редактор, способный самостоятельно выполнять различные задачи разработки.
-
-**Настройка**: Перейдите в **Settings → MCP Servers → Add Server**:
-
-- **Name**: `minecraft-mcp`
-- **Transport**: stdio
-- **URL**: `npx -y minecraft-mod-mcp`
-
-### ZCode
-
-Объединяет мощные AI-агенты с существующими инструментальными цепочками.
-
-**Настройка**: Отредактируйте `~/.zcode/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Lingma
-
-Интеллектуальный ассистент для программирования.
-
-**Настройка**: Перейдите в **Settings → MCP → Add Server**:
-
-- **Name**: `minecraft-mcp`
-- **Transport**: stdio
-- **URL**: `npx -y minecraft-mod-mcp`
-
-### Qoder
-
-Платформа агентного программирования для реального программного обеспечения.
-
-**Настройка**: Отредактируйте `~/.qoder/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Droid
-
-Терминальный AI-агент для программирования корпоративного уровня для сквозных рабочих процессов.
-
-**Настройка**: Отредактируйте `~/.droid/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Crush
-
-Терминальный AI-инструмент для программирования с поддержкой интерфейсов CLI и TUI.
-
-**Настройка**: Отредактируйте `~/.crush/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Goose
-
-AI-агент с поддержкой локального выполнения и автоматизированных инженерных задач.
-
-**Настройка**: Отредактируйте `~/.config/goose/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Deep Code
-
-Ассистент для программирования на базе DeepSeek.
-
-**Настройка**: Отредактируйте `~/.deepcode/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Reasonix
-
-AI-инструмент для программирования, ориентированный на рассуждения.
-
-**Настройка**: Отредактируйте `~/.reasonix/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Langcli
-
-AI-ассистент для программирования на основе CLI.
-
-**Настройка**: Отредактируйте `~/.langcli/config.yaml`:
-
-```yaml
-mcp_servers:
-  minecraft-mcp:
-    type: stdio
-    command: ["npx", "-y", "minecraft-mod-mcp"]
-```
-
-### Oh My Pi
-
-Универсальная платформа AI-агентов.
-
-**Настройка**: Отредактируйте `~/.oh-my-pi/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Pi
-
-Лёгкий AI-компаньон для программирования.
-
-**Настройка**: Отредактируйте `~/.pi/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
----
-
-## Инструменты общего назначения для агентов
-
-### OpenClaw
-
-AI-ассистент с открытым исходным кодом, работающий локально с расширяемостью через Skills.
-
-**Настройка**: Отредактируйте `openclaw.json` в рабочем пространстве:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### Cherry Studio
-
-AI-приложение IDE с поддержкой интеграции множества моделей.
-
-**Настройка**: Перейдите в **Settings → MCP Servers → Add**:
-
-- **Name**: `minecraft-mcp`
-- **Transport**: stdio
-- **URL**: `npx -y minecraft-mod-mcp`
-
-### Hermes Agent
-
-Саморазвивающийся AI-агент с открытым исходным кодом и постоянной памятью.
-
-**Настройка**: Отредактируйте `~/.hermes/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### AstrBot
-
-Фреймворк для ботов на базе AI.
-
-**Настройка**: Отредактируйте `astrbot_config.json`:
-
-```json
-{
-  "mcp_servers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
-### nanobot
-
-Лёгкий AI-агент для различных задач.
-
-**Настройка**: Отредактируйте `~/.nanobot/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "minecraft-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
-    }
-  }
-}
-```
-
----
-
-## Прямой доступ через HTTP REST API
-
-Для инструментов, которые не поддерживают протокол MCP нативно, вы можете взаимодействовать с сервером Minecraft Mod MCP напрямую через его HTTP REST API:
-
-```bash
-# Проверка работоспособности
-curl http://localhost:9876/api/status
-
-# Выполнение команды
-curl -X POST http://localhost:9876/api/cmd \
-  -H "Authorization: Bearer $MC_MCP_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"cmd":"screenshot","params":{}}'
-
-# Сделать скриншот
-curl -H "Authorization: Bearer $MC_MCP_TOKEN" http://localhost:9876/api/screenshot
-
-# Подписка на события (поток SSE)
-curl -H "Authorization: Bearer $MC_MCP_TOKEN" http://localhost:9876/api/events
-```
-
-> **Аутентификация**: в играх, запущенных через лаунчер, все вызовы выше, кроме `/api/status`, требуют Bearer-токен. Токен — это переменная окружения `MC_MCP_TOKEN`, если она задана, иначе содержимое файла `.minecraft/mcp_launcher/mcp-token`. Игре, запущенной вами без настроенного токена, заголовок не нужен.
-
-### Основные команды
-
-| Команда | Описание |
-|---------|-------------|
-| `screenshot` | Сделать скриншот окна Minecraft |
-| `screenshot_to_file` | Сделать скриншот и сохранить в локальный файл (`{"cmd":"screenshot_to_file","params":{"path":"vtty/mc.png"}}`) |
-| `click` | Кликнуть по координатам (x, y) |
-| `press_key` | Нажать клавишу клавиатуры |
-| `type_text` | Ввести текстовую строку |
-| `scroll` | Выполнить прокрутку колёсиком мыши |
-| `execute_command` | Выполнить команду Minecraft через слэш |
-| `get_player_info` | Получить позицию и состояние игрока |
-| `get_world_info` | Получить информацию о мире |
-
----
-
-## Интеграция визуального распознавания
-
-Вы можете использовать Minecraft Mod MCP вместе с **MCP-серверами с поддержкой компьютерного зрения**, чтобы AI-агенты могли *видеть и понимать*, что происходит в игре — читать текст интерфейса, диагностировать ошибки, анализировать расположение элементов и многое другое.
-
-### Как это работает
-
-1. Minecraft Mod MCP делает скриншот и сохраняет его в локальный файл через `screenshot_to_file`
-2. Vision MCP-сервер читает этот файл и анализирует его
-3. AI-агент координирует оба сервера — скриншот → анализ → действие
-
-```mermaid
-flowchart TD
-    A["AI Agent"]
-    A --> B["Minecraft Mod MCP<br/>screenshot_to_file<br/>→ screenshots/vtty/mc_screen.png"]
-    A --> C["Vision MCP<br/>analyze screenshot<br/>→ report what it sees"]
-    A --> D["Minecraft Mod MCP<br/>click x=400,y=300<br/>→ enters game"]
-```
-
-### GLM Vision MCP Server
-
-[GLM Vision MCP Server](https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server) (`@z_ai/mcp-server`) — это локальный MCP-сервер на базе GLM-4.6V, предоставляющий:
-
-| Инструмент | Применение |
-|------|----------|
-| `ui_to_artifact` | Преобразование скриншотов интерфейса в код, промпты или спецификации дизайна |
-| `extract_text_from_screenshot` | OCR текста из игрового интерфейса (чат, таблички, меню) |
-| `diagnose_error_screenshot` | Анализ диалогов ошибок и стек-трейсов в игре |
-| `understand_technical_diagram` | Чтение редстоун-схем и чертежей |
-| `analyze_data_visualization` | Чтение игровой статистики и панелей показателей |
-| `image_analysis` | Общее визуальное понимание игровых сцен |
-| `ui_diff_check` | Сравнение скриншотов до/после |
-
-**Установка** (требуется Node.js >= 18):
-
-```bash
-# Claude Code
-claude mcp add -s user zai-mcp-server --env Z_AI_API_KEY=<your_zhipu_api_key> -- npx -y "@z_ai/mcp-server"
-
-# Manual config (Cline, Roo Code, Kilo Code, etc.)
-{
-  "mcpServers": {
-    "zai-mcp-server": {
+    "minecraft-mod-mcp": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@z_ai/mcp-server"],
-      "env": {
-        "Z_AI_API_KEY": "<your_zhipu_api_key>",
-        "Z_AI_MODE": "ZHIPU"
+      "args": ["-y", "minecraft-mod-mcp"]
+    }
+  }
+}
+```
+
+Прежние `.vscode/mcp.json` (ключ `servers`) и `code --add-mcp` ещё работают, но VS Code называет их устаревшей конфигурацией, управляемой редактором.
+
+**OpenCode** — `opencode.json` в корне проекта или `~/.config/opencode/opencode.json` для всех проектов:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "minecraft-mod-mcp"]
       }
     }
   }
 }
 ```
 
-> **Рабочая папка скриншотов**: `screenshot_to_file` пишет только в каталог `screenshots` игры; относительные пути вида `vtty/mc.png` разрешаются в нём, а абсолютные пути вне него отклоняются. Каталог можно сменить через `-Dmcp.screenshot.dir` (аргумент JVM) или `MC_MCP_SCREENSHOT_DIR` (переменную окружения). Всегда передавайте возвращённое значение `file` своему инструменту зрения.
+Или: `opencode mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
 
-> **Примечание**: Vision MCP читает файлы с диска, поэтому всегда используйте `screenshot_to_file` (не `screenshot`) перед вызовом инструментов зрения. Ваш ИИ-агент может указать путь к файлу при вызове `screenshot_to_file`.
+**Codex CLI** — `~/.codex/config.toml`:
 
-### Пример рабочего процесса
+```toml
+[mcp_servers.minecraft-mod-mcp]
+command = "npx"
+args = ["-y", "minecraft-mod-mcp"]
+```
 
-1. Попросите вашего ИИ-агента: *"Сделай скриншот Minecraft, сохрани его в `vtty/mc.png`, затем проанализируй, что на экране, и скажи, какую кнопку нажать, чтобы начать новую игру."*
-2. Агент вызывает `minecraft-mcp` → `screenshot_to_file` → файл сохранён
-3. Агент вызывает `zai-mcp-server` → `extract_text_from_screenshot` → читает текст интерфейса
-4. Агент сообщает, что он видит, и что делать дальше
+Или: `codex mcp add minecraft-mod-mcp -- npx -y minecraft-mod-mcp`.
 
-### Другие инструменты зрения
+**ZCode** — `.zcode/config.json` в проекте или `~/.zcode/cli/config.json` для всех рабочих пространств:
 
-| Инструмент | Описание |
-|------|------|
-| [Claude built-in vision](https://docs.anthropic.com/en/docs/claude/vision) | Claude нативно понимает изображения — просто вставьте или укажите файл скриншота |
-| [GPT-4o / GPT-4V](https://platform.openai.com/docs/guides/vision) | Модели зрения OpenAI, доступные через любой совместимый с OpenAI клиент |
-| [Gemini Vision](https://ai.google.dev/gemini-api/docs/vision) | API зрения Google, используемый в инструментах, совместимых с Gemini |
-| [Qwen-VL](https://github.com/QwenLM/Qwen-VL) | Открытая модель «зрение-язык» для самостоятельного хостинга |
+```json
+{
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "stdio",
+        "command": "npx",
+        "args": ["-y", "minecraft-mod-mcp"]
+      }
+    }
+  }
+}
+```
 
-> Любой LLM или MCP-сервер с поддержкой зрения можно использовать в том же конвейере — главное, использовать `screenshot_to_file`, чтобы сначала сохранить скриншот на диск.
+Здесь `command` — строка, а аргументы идут в `args`; массив на этом месте ломает страницу настроек MCP. ZCode также читает стандартный блок `mcpServers` из `.agents/mcp.json`, но только для области, конфиг ZCode которой не определяет MCP-серверов.
 
----
+**DeepSeek Harness** (`dsh`) — допишите эту запись в `~/.dsh/cordis.patch.yml` (все профили) или `~/.dsh/profiles/<name>/cordis.patch.yml` (один профиль). Ни в коем случае не перезаписывайте существующий patch-файл: в нём могут быть посторонние записи.
+
+```yaml
+- insert:
+    - id: minecraft-mod-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: minecraft-mod-mcp
+        transport: stdio
+        command: npx
+        args: ['-y', 'minecraft-mod-mcp']
+        env: {}
+        cwd: !!js process.cwd()
+```
+
+Для разовой задачи держите запись в отдельном файле и запускайте с `dsh web --patch <file>`. Инструменты появятся как `mcp__minecraft-mod-mcp__<tool>`.
+
+**Настраиваются через интерфейс настроек** — TRAE, Qoder, Lingma, Kilo Code, Cherry Studio, JetBrains AI Assistant и Junie: откройте страницу MCP в настройках (в JetBrains: **Settings → Tools → `<assistant>` → MCP**) и добавьте сервер с транспортом **stdio**, командой `npx` и аргументами `-y minecraft-mod-mcp`.
+
+**Любой другой MCP-хост** — зарегистрируйте локальный stdio-сервер с той же командой.
+
+## Как это работает
+
+```mermaid
+flowchart LR
+    A["ИИ-хост"] -- "MCP поверх stdio" --> B["мост minecraft-mod-mcp<br/>npx -y minecraft-mod-mcp"]
+    B -- "HTTP на 127.0.0.1<br/>/api/cmd · /api/screenshot · /api/status" --> C["Внутриигровой мод<br/>Forge · Fabric · NeoForge"]
+    C -- "рефлексия" --> D["Minecraft 1.7.2 – 26.3"]
+```
+
+- Мост находит игру, опрашивая `/api/status` на `127.0.0.1` по портам **от 9876 вниз до 9000**, всякий раз, когда он не подключён. Никогда не зашивайте порт в код.
+- Когда запущено несколько игр, мост предпочитает ту, которую запустил сам, затем ту, с которой общался последним, иначе — ту, что занимает самый высокий порт.
+- Для `enter_control_mode` нужно согласие: игра, запущенная мостом (`launch_minecraft`, `serve`, CLI), получает его сразу. Игра, запущенная пользователем вручную, получает его только при запуске с `-Dmcp.remote_control=true`; иначе пользователь сначала передаёт управление в самой игре — `Esc`, затем кнопка MCP в правом верхнем углу.
+- Если выйти из окна Minecraft, откроется экран паузы и ввод прервётся, кроме сборок, которые подавляют его в режиме управления (все сборки Fabric так делают). Закончив работу, вызовите `exit_control_mode`; пользователь тоже может завершить режим, нажав кнопку MCP в правом верхнем углу.
+
+## Правила работы
+
+1. **Смотрите, прежде чем кликать.** `get_screen_buttons` (или `enumerate_widgets`) перечисляет все кнопки с их ID и подписями; `click_button_id` надёжнее пиксельных координат, угаданных по скриншоту.
+
+2. **Ввод требует режима управления.** Каждый инструмент с пометкой *управление* ниже не сработает, пока не выполнится `enter_control_mode`, а `exit_control_mode` возвращает клавиатуру и мышь пользователю.
+
+3. **Скриншоты работают в обе стороны.** `screenshot` возвращает изображение с координатной сеткой для хостов, которые умеют просматривать изображения; `screenshot_to_file` записывает PNG для внешнего визуального инструмента.
+
+4. **Учитывайте загрузку.** После запуска, смены мира или клика, открывшего экран, выполните `wait` на несколько секунд и посмотрите ещё раз, вместо того чтобы слепо повторять попытки.
+
+5. **Останавливайте только то, что запустили.** `kill_minecraft` завершает игру, запущенную мостом; игру, запущенную пользователем, закрывает он сам.
+
+## Инструменты
+
+Хост показывает параметры каждого инструмента. Пометка *управление* означает инструменты, требующие режима управления.
+
+| Группа | Инструменты |
+|-------|-------|
+| Сессия | `ping`, `get_minecraft_status`, `wait` |
+| Чтение экрана | `screenshot`, `screenshot_to_file`, `get_screen_buttons`, `enumerate_widgets` |
+| Чтение мира | `get_player_info`, `get_world_info`, `debug_fields` |
+| Режим управления | `enter_control_mode`, `exit_control_mode`, `release_mouse`, `overlay_click` |
+| Экраны (*управление*) | `click_button_id`, `click_button_index`, `click`, `scroll`, `scroll_at`, `mouse_drag`, `type_text`, `paste_text`, `press_key`, `hotkey`, `switch_tab` |
+| Геймплей (*управление*) | `right_click`, `use_item`, `place_block`, `set_view_angle`, `look_delta`, `execute_command` |
+| Чат и экраны | `open_chat`, `close_screen` |
+| Состояние игры | `set_gamemode`, `pause_game` |
+| Экземпляры | `list_supported_versions`, `list_installed_versions`, `install_version`, `launch_minecraft`, `kill_minecraft`, `detect_java` |
+| Серверы | `install_server`, `launch_server`, `serve` |
+| Аккаунты | `list_accounts`, `create_offline_account` |
+
+## Запуск и управление игрой
+
+| Задача | Инструмент MCP | CLI |
+|------|----------|-----|
+| Список поддерживаемых версий | `list_supported_versions` | `npx -y minecraft-mod-mcp list` |
+| Установить версию с загрузчиком модов | `install_version` | `npx -y minecraft-mod-mcp install <version> --loader <forge\|fabric\|neoforge>` |
+| Запустить клиент | `launch_minecraft` | `npx -y minecraft-mod-mcp launch <version> --loader <forge\|fabric\|neoforge>` |
+| Запустить выделенный сервер | `launch_server` | `npx -y minecraft-mod-mcp server <version>` |
+| Запустить сервер и подключённый к нему клиент | `serve` | `npx -y minecraft-mod-mcp serve <version>` |
+| Создать офлайн-аккаунт | `create_offline_account` | `npx -y minecraft-mod-mcp auth offline <name>` |
+| Показать статус подключения | `get_minecraft_status` | `npx -y minecraft-mod-mcp status` |
+
+Версии устанавливаются в папку `versions` обычного каталога Minecraft (`~/.minecraft`; в Windows — `%APPDATA%\.minecraft`, если он существует). Всё остальное, чем владеет лаунчер — JDK, игровой каталог с модом, выделенные серверы — лежит в папке `mcp_launcher` того же каталога. Полный справочник: [руководство по CLI](./CLI.md).
+
+## Linux без графического интерфейса
+
+- Мост — это stdio-процесс и работает везде, где работает Node: по SSH, в контейнере, в WSL.
+- Клиенту нужен дисплей. Используйте сессию X11 или Wayland либо оберните запуск в Xvfb — скриншоты там продолжают работать:
+
+```bash
+xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch 1.21.11 --loader forge
+```
+
+- Выделенному серверу (`launch_server`, `serve`) дисплей не нужен.
+- Чтобы проверить сам мост: `npx -y minecraft-mod-mcp status`, либо запустите его командой `npx -y minecraft-mod-mcp mcp --no-discover`, если игра запускаться не будет.
+
+## Визуальные модели
+
+Чтобы визуальная модель могла читать экран, вызовите `screenshot_to_file` и передайте возвращённый путь `file` визуальному инструменту — встроенному вводу изображений хоста или визуальному MCP-серверу, например [GLM Vision MCP Server](https://docs.bigmodel.cn/cn/coding-plan/mcp/vision-mcp-server). Файлы попадают в каталог `screenshots` игры; относительные пути разрешаются внутри него, пути вне его отклоняются.
 
 ## Устранение неполадок
 
-1. **Connection refused**: Убедитесь, что демон MCP запущен (`just daemon`) и клиент Minecraft запущен.
-2. **SSE timeout**: Некоторые инструменты могут отключаться от SSE после периода бездействия. Перезапустите инструмент или SSE-соединение.
-3. **Port conflict**: Если порт 9876 занят, настройте другой порт через переменную окружения `MCP_PORT` или системное свойство `mcp.server.port`.
-4. **Firewall**: Убедитесь, что ваш брандмауэр разрешает подключения к `localhost:9876`.
+| Симптом | Причина и решение |
+|---------|---------------|
+| `Mod not connected` | Игра с модом не запущена или ещё загружается. Подождите и снова вызовите `ping` — или `launch_minecraft`. |
+| Хост сообщает, что не удалось запустить сервер | `npx` отсутствует (установите Node.js 20 или новее) либо первый запуск ещё скачивает пакет. Выполните `npx -y minecraft-mod-mcp --help` в терминале, чтобы увидеть настоящую ошибку. |
+| `enter_control_mode` отклоняется | Игра была запущена не мостом. Попросите пользователя нажать `Esc` и щёлкнуть кнопку MCP в правом верхнем углу либо перезапустите игру через `launch_minecraft`. Во многих сборках такой кнопки нет: во всех сборках Forge начиная с 1.21, в NeoForge начиная с 1.21.11, в Forge 1.13.2–1.16.5 и 1.20.6, в Fabric 1.14.2–1.15.2. Там остаётся только перезапуск. |
+| Управляется не та игра | Запущено несколько экземпляров. Закройте лишние либо назначьте нужной игре самый высокий порт через `MC_MCP_PORT` или `-Dmcp.port` (мост предпочитает игру, которую запустил сам). |
+| Клиент не запускается на Linux | Нет дисплея. См. раздел «Linux без графического интерфейса». |
+| Порт 9876 занят | Исправлять нечего: мод смещается вниз на 9875, 9874, … 9000, а мост сканирует весь диапазон. |
+| Конфиг с `sse` или `url`, указывающий на порт 9876, ничего не делает | Мод — не MCP-сервер. Удалите его и используйте stdio-мост. |
 
-> По вопросам и проблемам открывайте issue в [GitHub-репозитории](https://github.com/langyo/minecraft-mod-mcp).
+## Переменные окружения
+
+У каждой есть эквивалент в виде JVM-флага для игр, которые пользователь запускает вручную.
+
+| Переменная | JVM-флаг | Действие |
+|----------|----------|--------|
+| `MC_MCP_PORT` | `-Dmcp.port` | Фиксирует порт мода вместо перебора 9876 → 9000. Оставайтесь в этом диапазоне: мост больше нигде не ищет. |
+| `MC_MCP_TOKEN` | `-Dmcp.token` | Bearer-токен, который мод требует на каждой команде. Лаунчер задаёт его сам. |
+| `MC_MCP_REMOTE_CONTROL` | `-Dmcp.remote_control` | Позволяет запущенной вручную игре принимать удалённый `enter_control_mode`. |
+| `MC_MCP_SCREENSHOT_DIR` | `-Dmcp.screenshot.dir` | Переносит рабочую папку `screenshot_to_file`. |
+| `MC_MCP_BACKGROUND_INPUT` | `-Dmcp.background_input` | Не даёт вводу агента двигать реальный курсор рабочего стола (Windows). |
+| `MC_MCP_BIND` | `-Dmcp.bind` | Открывает мод за пределы loopback. Требуется токен. |
+
+Хосты без поддержки MCP могут отправлять те же команды моду по HTTP (`POST /api/cmd` с `{"cmd":"screenshot"}`); правила обращения с токеном описаны в разделе README *Security of the HTTP API*.
+
+> Что-нибудь ещё? Откройте issue в [GitHub-репозитории](https://github.com/langyo/minecraft-mod-mcp).

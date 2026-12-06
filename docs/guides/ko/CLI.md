@@ -1,6 +1,6 @@
 # NPM MCP CLI 사용 가이드
 
-**[English](../en/CLI.md)** &bull; **[简体中文](../zhs/CLI.md)** &bull; **[繁體中文](../zht/CLI.md)** &bull; **[日本語](../ja/CLI.md)** &bull; **한국어** &bull; **[Français](../fr/CLI.md)** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
+**[English](../en/CLI.md)** &bull; **[简体中文](../zh-Hans/CLI.md)** &bull; **[繁體中文](../zh-Hant/CLI.md)** &bull; **[日本語](../ja/CLI.md)** &bull; **한국어** &bull; **[Français](../fr/CLI.md)** &bull; **[Español](../es/CLI.md)** &bull; **[Русский](../ru/CLI.md)**
 
 > `minecraft-mod-mcp` 패키지는 Minecraft 클라이언트, 서버 실행, 버전 관리, 계정 관리, 모드 SDK 빌드를 모두 명령줄에서 수행할 수 있는 완전한 CLI를 제공합니다.
 
@@ -138,7 +138,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--fullscreen` | `false` | 클라이언트 전체 화면으로 실행 |
 | `--width <px>` | `854` | 클라이언트 창 너비 |
 | `--height <px>` | `480` | 클라이언트 창 높이 |
-| `--port <port>` | 자동 | MCP 포트 |
+| `--port <port>` | `25565` | 서버 포트 |
 | `--mod-jar <path>` | — | 양쪽에 주입할 모드 JAR |
 | `--dry-run` | `false` | 계획만 출력하고 실행하지 않음 |
 

@@ -77,6 +77,8 @@ test-*-results.json
 
 # Build output tracked by mistake
 /packages/*/bin/
+# Lagrange docs site preview from the CONTRIBUTING.md recipe
+/_site/
 
 # AI session state (hook status / screenshots)
 .mimosa/
