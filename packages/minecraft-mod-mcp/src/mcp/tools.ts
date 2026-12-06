@@ -58,7 +58,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "enter_control_mode",
-    description: "Enter MCP control mode — releases mouse cursor, enables click/type/keyboard input. Works for games launched through this bridge (or with -Dmcp.remote_control=true); in any other game the user must take over in game first (ESC > MCP Take Over).",
+    description: "Enter MCP control mode — releases mouse cursor, enables click/type/keyboard input. Works for games launched through this bridge (or with -Dmcp.remote_control=true); in any other game the user must hand control over in game first (Esc, then the MCP button in the top-right corner).",
     inputSchema: z.object({}),
   },
   {

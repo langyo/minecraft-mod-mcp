@@ -87,11 +87,13 @@ public class McpMessageHandler {
             // self-authorized by a remote caller. The bundled launcher passes
             // -Dmcp.remote_control=true (launching programmatically IS the
             // operator's consent); without it, entry requires the in-game
-            // human path (ESC > MCP Take Over). Already-in-control calls stay
-            // answerable so clients can poll the state.
+            // human path (Esc, then the MCP button in the top-right corner).
+            // Already-in-control calls stay answerable so clients can poll the
+            // state.
             if (!ReflectionHelper.isMcpControlMode() && !McpConfig.isRemoteControlAllowed()) {
                 return "{\"error\":\"control mode entry not consented\","
-                    + "\"hint\":\"Enter control mode in game (ESC > MCP Take Over) or launch with -Dmcp.remote_control=true\"}";
+                    + "\"hint\":\"Enter control mode in game (Esc, then the MCP button in the top-right corner)"
+                    + " or launch with -Dmcp.remote_control=true\"}";
             }
             return handleControlMode(params, method);
         }
@@ -99,7 +101,8 @@ public class McpMessageHandler {
 
         boolean inControl = ReflectionHelper.isMcpControlMode();
         if (!inControl && !ALWAYS_ALLOWED.contains(method)) {
-            return "{\"error\":\"not in control mode\",\"hint\":\"Enter control mode via ESC > MCP Take Over\"}";
+            return "{\"error\":\"not in control mode\","
+                + "\"hint\":\"Call enter_control_mode first, or enter it in game (Esc, then the MCP button in the top-right corner)\"}";
         }
         if (method.equals("click")) return handleClick(params);
         if (method.equals("press_key")) return handlePressKey(params);

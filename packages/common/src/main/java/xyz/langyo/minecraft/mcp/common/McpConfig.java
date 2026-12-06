@@ -114,7 +114,7 @@ public final class McpConfig {
      * {@code MC_MCP_REMOTE_CONTROL}): launching through the bundled
      * launcher sets it automatically, while a mod jar dropped into a
      * manually launched game defaults to the in-game consent path
-     * (ESC &gt; MCP Take Over).
+     * (Esc, then the MCP button in the top-right corner).
      */
     public static boolean isRemoteControlAllowed() {
         Boolean cached = remoteControlCache;
