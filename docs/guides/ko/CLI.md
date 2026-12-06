@@ -144,7 +144,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 서버 유형 |
 | `--java <path>` | 자동 감지 | Java 실행 파일 경로 |
 | `--memory <mb>` | `2048` | 클라이언트 최대 메모리 (MB) |
-| `--min-memory <mb>` | — | 클라이언트 최소 메모리 (MB) |
+| `--min-memory <mb>` | `512` | 클라이언트 최소 메모리 (MB) |
 | `--server-memory <mb>` | `1024` | 서버 최대 메모리 (MB) |
 | `--server-min-memory <mb>` | — | 서버 최소 메모리 (MB) |
 | `--jvm-args <args>` | — | 양쪽에 적용할 추가 JVM 인수 |

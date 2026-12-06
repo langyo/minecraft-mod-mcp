@@ -144,7 +144,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 伺服器類型 |
 | `--java <path>` | 自動偵測 | Java 執行檔路徑 |
 | `--memory <mb>` | `2048` | 客戶端最大記憶體（MB） |
-| `--min-memory <mb>` | — | 客戶端最小記憶體（MB） |
+| `--min-memory <mb>` | `512` | 客戶端最小記憶體（MB） |
 | `--server-memory <mb>` | `1024` | 伺服器最大記憶體（MB） |
 | `--server-min-memory <mb>` | — | 伺服器最小記憶體（MB） |
 | `--jvm-args <args>` | — | 雙方額外 JVM 參數 |

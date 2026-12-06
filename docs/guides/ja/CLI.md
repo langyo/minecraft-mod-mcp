@@ -144,7 +144,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | サーバーの種類 |
 | `--java <path>` | 自動検出 | Java 実行ファイルのパス |
 | `--memory <mb>` | `2048` | クライアント最大メモリ（MB） |
-| `--min-memory <mb>` | — | クライアント最小メモリ（MB） |
+| `--min-memory <mb>` | `512` | クライアント最小メモリ（MB） |
 | `--server-memory <mb>` | `1024` | サーバー最大メモリ（MB） |
 | `--server-min-memory <mb>` | — | サーバー最小メモリ（MB） |
 | `--jvm-args <args>` | — | 両方に適用する追加 JVM 引数 |

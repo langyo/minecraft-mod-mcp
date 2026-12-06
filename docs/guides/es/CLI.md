@@ -144,7 +144,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Tipo de servidor |
 | `--java <path>` | Detección auto | Ruta del ejecutable Java |
 | `--memory <mb>` | `2048` | Memoria máx del cliente (MB) |
-| `--min-memory <mb>` | — | Memoria mín del cliente (MB) |
+| `--min-memory <mb>` | `512` | Memoria mín del cliente (MB) |
 | `--server-memory <mb>` | `1024` | Memoria máx del servidor (MB) |
 | `--server-min-memory <mb>` | — | Memoria mín del servidor (MB) |
 | `--jvm-args <args>` | — | Argumentos JVM adicionales para ambos |
