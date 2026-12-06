@@ -67,15 +67,14 @@ jobs:
       - run: pnpm --dir lagrange/packages/webui install --no-frozen-lockfile
       - run: pnpm --dir lagrange/packages/webui build:docs:all
 
-      # LAGRANGE_WEBUI_STRICT (lagrange #237): a skipped or failed webui lane
-      # is a build failure, not a site without its shell. LAGRANGE_SKIP_LIVE:
-      # these guides carry no live hikari examples, so nothing compiles them.
-      # LAGRANGE_WEBUI_DIR names the bundle explicitly; the engine's default
-      # only looks in ./packages/webui relative to the working directory.
+      # A missing or failed webui lane fails the build by itself; the engine
+      # has no separate strict switch. LAGRANGE_SKIP_LIVE: these guides carry
+      # no live hikari examples, so nothing compiles them. LAGRANGE_WEBUI_DIR
+      # names the bundle explicitly; the engine's default only looks in
+      # ./packages/webui relative to the working directory.
       - name: Build docs through the hikari webui lane
         env:
           LAGRANGE_SKIP_LIVE: "1"
-          LAGRANGE_WEBUI_STRICT: "1"
           LAGRANGE_WEBUI_DIR: ${{ github.workspace }}/lagrange/packages/webui
         run: >
           cd lagrange

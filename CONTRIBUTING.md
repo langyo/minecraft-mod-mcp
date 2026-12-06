@@ -66,7 +66,7 @@ git clone --depth 1 --branch v0.3.44 https://github.com/celestia-island/lagrange
 pnpm --dir ../lagrange/packages/webui install --no-frozen-lockfile
 pnpm --dir ../lagrange/packages/webui build:docs:all
 LAGRANGE_WEBUI_DIR="$PWD/../lagrange/packages/webui" cargo run --release --manifest-path ../lagrange/Cargo.toml -- build --src docs/guides --out _site
-python3 scripts/check_docs_site.py _site
+python scripts/check_docs_site.py _site
 ```
 
 ## How It Works

@@ -128,6 +128,8 @@ def main(argv: list[str]) -> int:
     if problems:
         for problem in problems:
             print("  FAIL", problem, file=sys.stderr)
+        # on stdout too, so a reader of stdout alone is not misled by the line above
+        print(f"documentation site is incomplete: {len(problems)} problem(s), listed on stderr")
         return 1
     print("documentation site is complete")
     return 0

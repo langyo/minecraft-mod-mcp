@@ -4,8 +4,8 @@
 # subdirectory below it is one language book. Each directory name must appear
 # in `languages.order` spelled exactly the same way — a directory missing from
 # the list is dropped from the build — and only the standard codes the engine
-# knows (en, zh-Hans, zh-Hant, ja, ko, fr, es, ru, ar) get a native label in
-# the language switcher.
+# knows (en, zh-Hans, zh-Hant, ja, ko, fr, es, ru, ar, de, pt) get a native
+# label in the language switcher.
 [site]
 title = "Minecraft Mod MCP"
 description = "AI-powered mod development toolkit — build, test, and debug Minecraft mods with AI"

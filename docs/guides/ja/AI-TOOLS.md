@@ -8,15 +8,15 @@
 
 ## セットアップ手順
 
-1. **ランタイムを確認する。** Node.js 20以降が `PATH` 上に必要（`node --version`）。それ以外に必要なものはない — Pythonも `just` もこのリポジトリのクローンも不要。`just daemon` に言及した古い指示は無視すること。あのスクリプトは内部テストハーネスである。
+1. **ランタイムを確認します。** Node.js 20以降が `PATH` 上に必要です（`node --version`）。それ以外に必要なものはありません — Pythonも `just` もこのリポジトリのクローンも不要です。`just daemon` に言及した古い指示は無視してください。あのスクリプトは内部テストハーネスです。
 
-2. **ブリッジを登録する。** 下の「ツール別の設定」のサーバー定義をホストに登録してリロードし、`minecraft-mod-mcp` のツールがツール一覧に現れるまで繰り返すこと。
+2. **ブリッジを登録します。** 下の「ツール別の設定」のサーバー定義をホストに登録してリロードし、`minecraft-mod-mcp` のツールがツール一覧に現れるまで繰り返します。
 
-3. **動いているゲームを探す。** `ping` を呼び出す。`pong` が返れば、MOD入りのゲームが動いていてブリッジがそこに接続済みである。`Mod not connected` というエラーは見つからなかったことを意味する。`list_supported_versions` を呼び出し、ユーザーが依頼したバージョンとモッドローダーで `launch_minecraft` を呼び出すこと。ブリッジがバージョンとMODをインストールし、マシン上で見つけたJavaでクライアントを起動する。JDKが不足している場合にダウンロードするのは、下記のCLIコマンド `launch` と `serve` だけである。ダウンロードの前に確認を取ること。新規バージョンは数GBになることがある。
+3. **動いているゲームを探します。** `ping` を呼び出します。`pong` が返れば、MOD入りのゲームが動いていて、ブリッジがそこに接続済みです。`Mod not connected` というエラーは、見つからなかったことを意味します。`list_supported_versions` を呼び出し、ユーザーが依頼したバージョンとMODローダーで `launch_minecraft` を呼び出します。ブリッジがバージョンとMODをインストールし、マシン上で見つけたJavaでクライアントを起動します。JDKが不足している場合にダウンロードするのは、下記のCLIコマンド `launch` と `serve` だけです。ダウンロードの前に確認を取ってください。新規バージョンは数GBになることがあります。
 
-4. **検証する。** `get_minecraft_status` が `connected: true` と、MODが応答した `port` を返す。
+4. **検証します。** `get_minecraft_status` が `connected: true` と、MODが応答した `port` を返します。
 
-5. **作業する。** まず観察し、それから行動する: `screenshot` → `get_screen_buttons` → `enter_control_mode` → クリックと入力 → もう一度 `screenshot`。
+5. **作業します。** まず観察し、それから行動します: `screenshot` → `get_screen_buttons` → `enter_control_mode` → クリックと入力 → もう一度 `screenshot`。
 
 ## ツール別の設定
 
@@ -183,7 +183,7 @@ flowchart LR
 | 目的 | MCPツール | CLI |
 |------|----------|-----|
 | 対応バージョンの一覧 | `list_supported_versions` | `npx -y minecraft-mod-mcp list` |
-| モッドローダーを指定してバージョンをインストール | `install_version` | `npx -y minecraft-mod-mcp install <version> --loader <forge\|fabric\|neoforge>` |
+| MODローダーを指定してバージョンをインストール | `install_version` | `npx -y minecraft-mod-mcp install <version> --loader <forge\|fabric\|neoforge>` |
 | クライアントを起動 | `launch_minecraft` | `npx -y minecraft-mod-mcp launch <version> --loader <forge\|fabric\|neoforge>` |
 | 専用サーバーを起動 | `launch_server` | `npx -y minecraft-mod-mcp server <version>` |
 | サーバーと、それに参加するクライアントを起動 | `serve` | `npx -y minecraft-mod-mcp serve <version>` |
@@ -214,8 +214,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch 1.21.11 -
 |---------|---------------|
 | `Mod not connected` | MOD入りのゲームが動いていないか、まだロード中です。待ってから `ping` をもう一度呼び出す — または `launch_minecraft`。 |
 | ホストがサーバーの起動に失敗したと報告する | `npx` が見つからない（Node.js 20以降をインストール）か、初回実行がまだパッケージをダウンロード中です。ターミナルで `npx -y minecraft-mod-mcp --help` を実行し、本当のエラーを確認します。 |
-| `enter_control_mode` が拒否される | ゲームがブリッジから起動されていません。ユーザーに `Esc` を押して右上隅のMCPボタンをクリックするよう依頼するか、`launch_minecraft` で再起動します。ForgeとNeoForgeの1.21.11および26.xのビルドにはこのボタンがなく、再起動するしかありません。 |
-| 間違ったゲームを操作している | 複数のインスタンスが動いています。余分なものを閉じるか、`MC_MCP_PORT` か `-Dmcp.port` で対象のゲームに一番大きいポートを割り当てます（ブリッジ自身が起動したゲームが常に優先されます）。 |
+| `enter_control_mode` が拒否される | ゲームがブリッジから起動されていません。ユーザーに `Esc` を押して右上隅のMCPボタンをクリックするよう依頼するか、`launch_minecraft` で再起動します。このボタンを持たないビルドは多く、1.21以降のすべてのForgeビルド、1.21.11以降のNeoForgeビルド、Forge 1.13.2–1.16.5および1.20.6、Fabric 1.14.2–1.15.2が該当します。それらでは再起動するしかありません。 |
+| 間違ったゲームを操作している | 複数のインスタンスが動いています。余分なものを閉じるか、`MC_MCP_PORT` か `-Dmcp.port` で対象のゲームに一番大きいポートを割り当てます（ブリッジは自分が起動したゲームを優先します）。 |
 | Linuxでクライアントが起動しない | ディスプレイがありません。「ヘッドレス Linux」の節を参照。 |
 | ポート9876が使用中 | 対処は不要です。MODは9875、9874、… 9000へ下がり、ブリッジは範囲全体を走査します。 |
 | ポート9876を指す `sse` や `url` の設定が何もしない | MODはMCPサーバーではありません。削除してstdioブリッジを使います。 |
