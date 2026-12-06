@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | 最大 JVM メモリプール（MB） |
 | `--min-memory <mb>` | `512` | 最小 JVM メモリプール（MB） |
 | `--jvm-args <args>` | — | 追加 JVM 引数（スペース区切り） |
+| `--extra-jvm <flag>` | — | 追加 JVM 引数（繰り返し指定可） |
 | `--game-args <args>` | — | 追加ゲーム引数（スペース区切り） |
 | `--fullscreen` | `false` | フルスクリーンモードで起動 |
 | `--width <px>` | `854` | ウィンドウ幅 |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | オプション | デフォルト | 説明 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Mod ローダー |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | サーバーの種類 |
+| `--port <port>` | `25565` | サーバーポート |
+| `--motd <text>` | `MCP Server` | サーバー一覧に表示するメッセージ |
+| `--max-players <n>` | `20` | 最大プレイヤー数 |
+| `--gamemode <mode>` | `survival` | デフォルトのゲームモード |
+| `--difficulty <diff>` | `easy` | ワールドの難易度 |
+| `--online-mode` | `false` | プレイヤーアカウントをオンラインで検証 |
+| `--pvp` | `true` | プレイヤー間のダメージ（PVP） |
+| `--level-seed <seed>` | — | ワールド生成のシード |
+| `--level-name <name>` | `world` | ワールド名 |
+| `--level-type <type>` | `flat` | ワールドタイプ |
+| `--white-list` | `false` | ホワイトリストのプレイヤーのみ許可 |
+| `--view-distance <n>` | `10` | 描画距離（チャンク） |
 | `--java <path>` | 自動検出 | Java 実行ファイルのパス |
 | `--memory <mb>` | `1024` | 最大 JVM メモリプール（MB） |
 | `--min-memory <mb>` | — | 最小 JVM メモリプール（MB） |
@@ -127,9 +141,10 @@ minecraft-mod-mcp serve <version> [options]
 | オプション | デフォルト | 説明 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Mod ローダー |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | サーバーの種類 |
 | `--java <path>` | 自動検出 | Java 実行ファイルのパス |
 | `--memory <mb>` | `2048` | クライアント最大メモリ（MB） |
-| `--min-memory <mb>` | — | クライアント最小メモリ（MB） |
+| `--min-memory <mb>` | `512` | クライアント最小メモリ（MB） |
 | `--server-memory <mb>` | `1024` | サーバー最大メモリ（MB） |
 | `--server-min-memory <mb>` | — | サーバー最小メモリ（MB） |
 | `--jvm-args <args>` | — | 両方に適用する追加 JVM 引数 |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | クライアントウィンドウ幅 |
 | `--height <px>` | `480` | クライアントウィンドウ高さ |
 | `--port <port>` | `25565` | サーバーポート |
+| `--motd <text>` | `MCP Server` | サーバー一覧に表示するメッセージ |
+| `--max-players <n>` | `20` | 最大プレイヤー数 |
+| `--gamemode <mode>` | `survival` | デフォルトのゲームモード |
+| `--difficulty <diff>` | `easy` | ワールドの難易度 |
+| `--online-mode` | `false` | プレイヤーアカウントをオンラインで検証 |
+| `--level-seed <seed>` | — | ワールド生成のシード |
+| `--level-name <name>` | `world` | ワールド名 |
+| `--level-type <type>` | `flat` | ワールドタイプ |
+| `--view-distance <n>` | `10` | 描画距離（チャンク） |
 | `--mod-jar <path>` | — | 両方に注入する Mod JAR |
 | `--dry-run` | `false` | 計画のみ表示（実行しない） |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | インストール済み Java バージョンを検出 |
 | `minecraft-mod-mcp status` | MCP Mod 接続状態を表示 |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | 指定バージョンの Mod SDK をビルド |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | 指定バージョンの Mod SDK をビルド |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | 指定バージョンの有効なサーバー／クライアントの組み合わせをすべてテスト |
 
 ---
 

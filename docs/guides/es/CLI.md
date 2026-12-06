@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | Memoria JVM máxima (MB) |
 | `--min-memory <mb>` | `512` | Memoria JVM mínima (MB) |
 | `--jvm-args <args>` | — | Argumentos JVM adicionales (separados por espacios) |
+| `--extra-jvm <flag>` | — | Argumento JVM adicional (repetir la opción para varios) |
 | `--game-args <args>` | — | Argumentos de juego adicionales (separados por espacios) |
 | `--fullscreen` | `false` | Iniciar en pantalla completa |
 | `--width <px>` | `854` | Ancho de ventana |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | Opción | Defecto | Descripción |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Cargador de mods |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Tipo de servidor |
+| `--port <port>` | `25565` | Puerto del servidor |
+| `--motd <text>` | `MCP Server` | Mensaje mostrado en la lista de servidores |
+| `--max-players <n>` | `20` | Número máximo de jugadores |
+| `--gamemode <mode>` | `survival` | Modo de juego predeterminado |
+| `--difficulty <diff>` | `easy` | Dificultad del mundo |
+| `--online-mode` | `false` | Verificar las cuentas de los jugadores en línea |
+| `--pvp` | `true` | Daño entre jugadores (PVP) |
+| `--level-seed <seed>` | — | Semilla de generación del mundo |
+| `--level-name <name>` | `world` | Nombre del mundo |
+| `--level-type <type>` | `flat` | Tipo de mundo |
+| `--white-list` | `false` | Admitir solo a jugadores de la lista blanca |
+| `--view-distance <n>` | `10` | Distancia de renderizado (en chunks) |
 | `--java <path>` | Detección auto | Ruta del ejecutable Java |
 | `--memory <mb>` | `1024` | Memoria JVM máxima (MB) |
 | `--min-memory <mb>` | — | Memoria JVM mínima (MB) |
@@ -127,9 +141,10 @@ minecraft-mod-mcp serve <version> [options]
 | Opción | Defecto | Descripción |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Cargador de mods |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Tipo de servidor |
 | `--java <path>` | Detección auto | Ruta del ejecutable Java |
 | `--memory <mb>` | `2048` | Memoria máx del cliente (MB) |
-| `--min-memory <mb>` | — | Memoria mín del cliente (MB) |
+| `--min-memory <mb>` | `512` | Memoria mín del cliente (MB) |
 | `--server-memory <mb>` | `1024` | Memoria máx del servidor (MB) |
 | `--server-min-memory <mb>` | — | Memoria mín del servidor (MB) |
 | `--jvm-args <args>` | — | Argumentos JVM adicionales para ambos |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | Ancho de ventana del cliente |
 | `--height <px>` | `480` | Alto de ventana del cliente |
 | `--port <port>` | `25565` | Puerto del servidor |
+| `--motd <text>` | `MCP Server` | Mensaje mostrado en la lista de servidores |
+| `--max-players <n>` | `20` | Número máximo de jugadores |
+| `--gamemode <mode>` | `survival` | Modo de juego predeterminado |
+| `--difficulty <diff>` | `easy` | Dificultad del mundo |
+| `--online-mode` | `false` | Verificar las cuentas de los jugadores en línea |
+| `--level-seed <seed>` | — | Semilla de generación del mundo |
+| `--level-name <name>` | `world` | Nombre del mundo |
+| `--level-type <type>` | `flat` | Tipo de mundo |
+| `--view-distance <n>` | `10` | Distancia de renderizado (en chunks) |
 | `--mod-jar <path>` | — | JAR del mod para ambos lados |
 | `--dry-run` | `false` | Mostrar plan sin ejecutar |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | Detectar versiones de Java instaladas |
 | `minecraft-mod-mcp status` | Mostrar estado de conexión del mod MCP |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | Compilar SDK de mod para una versión |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | Compilar SDK de mod para una versión |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | Probar todas las combinaciones servidor/cliente válidas de una versión |
 
 ---
 
