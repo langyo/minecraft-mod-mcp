@@ -983,10 +983,20 @@ def _fabric_draw_core(mc):
 def _fabric_renderer_java(mc, core):
     if core == "gl14":
         return """    private McpRenderer makeRenderer(Object ctx) {
+        // The icon has anti-aliased edges: blend for the draw (the way
+        // DrawableHelper.fill does) and hand the frame back the blend state
+        // it had.
+        final boolean blend = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         return new McpRenderer() {
             @Override public void fill(int x1, int y1, int x2, int y2, int color) {
                 float a = ((color >> 24) & 0xFF) / 255f, r = ((color >> 16) & 0xFF) / 255f,
                       g = ((color >> 8) & 0xFF) / 255f, b = (color & 0xFF) / 255f;
+                com.mojang.blaze3d.platform.GlStateManager.enableBlend();
+                com.mojang.blaze3d.platform.GlStateManager.blendFuncSeparate(
+                        com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                        com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                        com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                        com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
                 org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
                 org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_QUADS);
                 org.lwjgl.opengl.GL11.glColor4f(r, g, b, a);
@@ -996,6 +1006,7 @@ def _fabric_renderer_java(mc, core):
                 org.lwjgl.opengl.GL11.glVertex2f(x2, y1);
                 org.lwjgl.opengl.GL11.glEnd();
                 org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+                if (!blend) com.mojang.blaze3d.platform.GlStateManager.disableBlend();
             }
             @Override public int drawString(Object font, String text, int x, int y, int color, boolean shadow) { return 0; }
             @Override public int getStringWidth(Object font, String text) { return 0; }
@@ -1053,9 +1064,9 @@ def fabric_mod(mc):
     official = k >= (26, 2, 0)
     renderer = _fabric_renderer_java(mc, core)
 
-    # 1.14.x-1.15.x yarn differ too much (no MinecraftClient.getWindow();
-    # DrawableHelper.fill wants a Matrix4f) — hooks stay no-ops there.
-    overlay_enabled = k > (1, 15, 99)
+    # 1.15.x yarn is not verified yet (the mapped Window / Mouse accessors
+    # differ from 1.14.x) — its hooks stay no-ops. 1.14.x is wired below.
+    overlay_enabled = k > (1, 15, 99) or (1, 13, 99) < k < (1, 15, 0)
 
     mc_inst = "net.minecraft.client.Minecraft.getInstance()" if official \
         else "net.minecraft.client.MinecraftClient.getInstance()"
@@ -1069,6 +1080,16 @@ def fabric_mod(mc):
         scaled_h = "mc.getWindow().getGuiScaledHeight()"
         world_field = "mc.level"
         screen_field = "mc.gui.screen()"
+    elif k <= (1, 14, 99):
+        # 1.14.x yarn has no MinecraftClient.getWindow(): the window is the
+        # public field, and Mouse.getX()/getY() are window pixels, scaled here
+        # the way Mouse.onMouseButton scales them.
+        mouse_x = "mc.mouse.getX() * mc.window.getScaledWidth() / mc.window.getWidth()"
+        mouse_y = "mc.mouse.getY() * mc.window.getScaledHeight() / mc.window.getHeight()"
+        scaled_w = "mc.window.getScaledWidth()"
+        scaled_h = "mc.window.getScaledHeight()"
+        world_field = "mc.world"
+        screen_field = "mc.currentScreen"
     else:
         mouse_x = "mc.mouse.getX()"
         mouse_y = "mc.mouse.getY()"
@@ -1076,6 +1097,27 @@ def fabric_mod(mc):
         scaled_h = "mc.getWindow().getScaledHeight()"
         world_field = "mc.world"
         screen_field = "mc.currentScreen"
+
+    # gl14 and ms15 build their own transform, so the 1.14.x-1.15.x mixins may
+    # hand over the screen without a context object.
+    ctx_guard = "screen == null" if core in ("gl14", "ms15") else "ctx == null || screen == null"
+
+    # The common transfer helper closes the pause menu only through the
+    # displayGuiScreen / setScreen / func_147108_a names, none of which exists
+    # on production Fabric (intermediary names); on 1.14.x the bridge cannot
+    # find a screen reflectively to close it later either, so the entry closes
+    # the menu it was clicked on itself.
+    close_pause = ""
+    if overlay_enabled and k <= (1, 14, 99):
+        # yarn names the pause menu PauseScreen in 1.14.2 and GameMenuScreen
+        # from 1.14.3 on (the same class each version's mixin cancels).
+        pause_screen = ("net.minecraft.client.gui.screen.PauseScreen" if k <= (1, 14, 2)
+                        else "net.minecraft.client.gui.screen.GameMenuScreen")
+        close_pause = """                if ("transfer_to_mcp".equals(r)
+                        && mc.currentScreen instanceof PAUSE_SCREEN) {
+                    mc.openScreen(null);
+                }
+""".replace("PAUSE_SCREEN", pause_screen)
 
     overlay = """
     // ===== top-right overlay (resume / transfer buttons) =====
@@ -1103,7 +1145,7 @@ def fabric_mod(mc):
 
     private void renderScreenOverlay(Object ctx, Object screen, int mx, int my) {
         try {
-            if (ctx == null || screen == null || xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
+            if (CTX_GUARD || xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
             MC_TYPE mc = MC_INST;
             int sw = ((SCREEN_FQCN) screen).width;
             int sh = ((SCREEN_FQCN) screen).height;
@@ -1127,20 +1169,22 @@ def fabric_mod(mc):
             }
             if (WORLD_FIELD != null && SCREEN_FIELD != null) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleTransferOverlayClick((int) mx, (int) my, mc);
-                return "transfer_to_mcp".equals(r);
+CLOSE_PAUSE                return "transfer_to_mcp".equals(r);
             }
         } catch (Exception ignored) {}
         return false;
     }
 """.replace("MC_TYPE", "net.minecraft.client.Minecraft" if official else "net.minecraft.client.MinecraftClient") \
    .replace("SCREEN_FQCN", "net.minecraft.client.gui.screens.Screen" if official else "net.minecraft.client.gui.screen.Screen") \
-   .replace("MC_INST", mc_inst).replace("RENDERER", renderer) \
+   .replace("MC_INST", mc_inst).replace("RENDERER", renderer).replace("CTX_GUARD", ctx_guard) \
+   .replace("CLOSE_PAUSE", close_pause) \
    .replace("MOUSE_X", mouse_x).replace("MOUSE_Y", mouse_y) \
    .replace("SCALED_W", scaled_w).replace("SCALED_H", scaled_h) \
    .replace("WORLD_FIELD", world_field).replace("SCREEN_FIELD", screen_field)
 
     if not overlay_enabled:
-        # 1.14.x era: no overlay core yet — hooks stay as compilable no-ops.
+        # 1.15.x era: overlay accessors not verified yet — hooks stay as
+        # compilable no-ops.
         overlay = ""
         hooks = """
     // ---- render hooks called by the version mixins / events (no-ops on this era) ----

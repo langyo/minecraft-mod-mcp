@@ -49,18 +49,112 @@ public class ModDevMcpMod implements ClientModInitializer {
         } catch (Exception ignored) {}
     }
 
-    // ---- render hooks called by the version mixins / events (no-ops on this era) ----
-    public void onInGameHudRender(Object ctx, float tickDelta) {}
+    // ===== top-right overlay (resume / transfer buttons) =====
+        private McpRenderer makeRenderer(Object ctx) {
+        // The icon has anti-aliased edges: blend for the draw (the way
+        // DrawableHelper.fill does) and hand the frame back the blend state
+        // it had.
+        final boolean blend = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
+        return new McpRenderer() {
+            @Override public void fill(int x1, int y1, int x2, int y2, int color) {
+                float a = ((color >> 24) & 0xFF) / 255f, r = ((color >> 16) & 0xFF) / 255f,
+                      g = ((color >> 8) & 0xFF) / 255f, b = (color & 0xFF) / 255f;
+                com.mojang.blaze3d.platform.GlStateManager.enableBlend();
+                com.mojang.blaze3d.platform.GlStateManager.blendFuncSeparate(
+                        com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                        com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                        com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                        com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
+                org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+                org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_QUADS);
+                org.lwjgl.opengl.GL11.glColor4f(r, g, b, a);
+                org.lwjgl.opengl.GL11.glVertex2f(x1, y1);
+                org.lwjgl.opengl.GL11.glVertex2f(x1, y2);
+                org.lwjgl.opengl.GL11.glVertex2f(x2, y2);
+                org.lwjgl.opengl.GL11.glVertex2f(x2, y1);
+                org.lwjgl.opengl.GL11.glEnd();
+                org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+                if (!blend) com.mojang.blaze3d.platform.GlStateManager.disableBlend();
+            }
+            @Override public int drawString(Object font, String text, int x, int y, int color, boolean shadow) { return 0; }
+            @Override public int getStringWidth(Object font, String text) { return 0; }
+        };
+    }
 
-    public void onScreenRender(Object ctx, Object screen, int mouseX, int mouseY, float tickDelta) {}
+    private static double[] scaledMouse(Object mcObj) {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        double mx = mc.mouse.getX() * mc.window.getScaledWidth() / mc.window.getWidth();
+        double my = mc.mouse.getY() * mc.window.getScaledHeight() / mc.window.getHeight();
+        int w = mc.window.getScaledWidth();
+        int h = mc.window.getScaledHeight();
+        return new double[]{mx, my, w, h};
+    }
 
-    public void onScreenRender(Object screen, int mouseX, int mouseY, float tickDelta) {}
+    private void renderHudOverlay(Object ctx) {
+        try {
+            if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
+            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (mc.currentScreen != null || !xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) return;
+            double[] m = scaledMouse(mc);
+            xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderResumeButton(
+                    makeRenderer(ctx), null, "", (int) m[2], (int) m[3], (int) m[0], (int) m[1]);
+        } catch (Exception ignored) {}
+    }
 
-    public boolean onMouseButtonEvent(Object mc, double mx, double my, int button) {
+    private void renderScreenOverlay(Object ctx, Object screen, int mx, int my) {
+        try {
+            if (screen == null || xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
+            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+            int sw = ((net.minecraft.client.gui.screen.Screen) screen).width;
+            int sh = ((net.minecraft.client.gui.screen.Screen) screen).height;
+            if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) {
+                xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderResumeButton(
+                        makeRenderer(ctx), null, "", sw, sh, mx, my);
+            } else if (mc.world != null) {
+                xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderTransferButton(
+                        makeRenderer(ctx), null, "", sw, sh, mx, my);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private boolean clickOverlay(Object mcObj, double mx, double my, int button) {
+        try {
+            if (button != 0) return false;
+            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) {
+                String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick((int) mx, (int) my, mc);
+                return !"blocked".equals(r) && !"cooldown".equals(r) && !"not_in_control_mode".equals(r);
+            }
+            if (mc.world != null && mc.currentScreen != null) {
+                String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleTransferOverlayClick((int) mx, (int) my, mc);
+                if ("transfer_to_mcp".equals(r)
+                        && mc.currentScreen instanceof net.minecraft.client.gui.screen.PauseScreen) {
+                    mc.openScreen(null);
+                }
+                return "transfer_to_mcp".equals(r);
+            }
+        } catch (Exception ignored) {}
         return false;
     }
 
+    // ---- render hooks called by the version mixins / events ----
+    public void onInGameHudRender(Object ctx, float tickDelta) {
+        renderHudOverlay(ctx);
+    }
+
+    public void onScreenRender(Object ctx, Object screen, int mouseX, int mouseY, float tickDelta) {
+        renderScreenOverlay(ctx, screen, mouseX, mouseY);
+    }
+
+    public void onScreenRender(Object screen, int mouseX, int mouseY, float tickDelta) {
+        renderScreenOverlay(null, screen, mouseX, mouseY);
+    }
+
+    public boolean onMouseButtonEvent(Object mc, double mx, double my, int button) {
+        return clickOverlay(mc, mx, my, button);
+    }
+
     public boolean onMouseClicked(double mx, double my, int button) {
-        return false;
+        return clickOverlay(null, mx, my, button);
     }
 }
