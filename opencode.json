@@ -1,8 +1,11 @@
 {
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["minecraft-mod-mcp"]
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "minecraft-mod-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "minecraft-mod-mcp"]
+      }
     }
   }
 }
