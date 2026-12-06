@@ -1,8 +1,9 @@
 {
   "mcpServers": {
     "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "minecraft-mod-mcp"]
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "minecraft-mod-mcp"]
     }
   }
 }

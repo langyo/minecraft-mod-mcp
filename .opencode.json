@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "minecraft-mod-mcp": {
-      "type": "local",
-      "command": ["minecraft-mod-mcp"]
-    }
-  }
-}
