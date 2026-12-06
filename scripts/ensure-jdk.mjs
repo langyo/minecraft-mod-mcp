@@ -191,6 +191,9 @@ async function downloadJdk(majorVersion) {
 
 function writeJdkProps(version, home) {
   const propsPath = join(JDKS_DIR, "jdk.properties");
+  // The JDK may have been found by discovery instead of downloadJdk (which
+  // mkdirs), so the directory can still be missing on a fresh checkout.
+  mkdirSync(JDKS_DIR, { recursive: true });
   const lines = [];
   if (existsSync(propsPath)) {
     const content = fsReadFileSync(propsPath, "utf-8");
