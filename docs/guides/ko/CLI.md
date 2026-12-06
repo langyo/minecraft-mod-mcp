@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | 최대 JVM 메모리 풀 (MB) |
 | `--min-memory <mb>` | `512` | 최소 JVM 메모리 풀 (MB) |
 | `--jvm-args <args>` | — | 추가 JVM 인수 (공백으로 구분) |
+| `--extra-jvm <flag>` | — | 추가 JVM 인수 (여러 번 지정 가능) |
 | `--game-args <args>` | — | 추가 게임 인수 (공백으로 구분) |
 | `--fullscreen` | `false` | 전체 화면 모드로 실행 |
 | `--width <px>` | `854` | 창 너비 |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | 옵션 | 기본값 | 설명 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | 모드 로더 |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 서버 유형 |
+| `--port <port>` | `25565` | 서버 포트 |
+| `--motd <text>` | `MCP Server` | 서버 목록에 표시되는 메시지 |
+| `--max-players <n>` | `20` | 최대 플레이어 수 |
+| `--gamemode <mode>` | `survival` | 기본 게임 모드 |
+| `--difficulty <diff>` | `easy` | 난이도 |
+| `--online-mode` | `false` | 플레이어 계정 온라인 검증 |
+| `--pvp` | `true` | 플레이어 간 전투 (PVP) 데미지 |
+| `--level-seed <seed>` | — | 월드 생성 시드 |
+| `--level-name <name>` | `world` | 월드 이름 |
+| `--level-type <type>` | `flat` | 월드 유형 |
+| `--white-list` | `false` | 화이트리스트 플레이어만 허용 |
+| `--view-distance <n>` | `10` | 시야 거리 (청크) |
 | `--java <path>` | 자동 감지 | Java 실행 파일 경로 |
 | `--memory <mb>` | `1024` | 최대 JVM 메모리 풀 (MB) |
 | `--min-memory <mb>` | — | 최소 JVM 메모리 풀 (MB) |
@@ -127,9 +141,10 @@ minecraft-mod-mcp serve <version> [options]
 | 옵션 | 기본값 | 설명 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | 모드 로더 |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 서버 유형 |
 | `--java <path>` | 자동 감지 | Java 실행 파일 경로 |
 | `--memory <mb>` | `2048` | 클라이언트 최대 메모리 (MB) |
-| `--min-memory <mb>` | — | 클라이언트 최소 메모리 (MB) |
+| `--min-memory <mb>` | `512` | 클라이언트 최소 메모리 (MB) |
 | `--server-memory <mb>` | `1024` | 서버 최대 메모리 (MB) |
 | `--server-min-memory <mb>` | — | 서버 최소 메모리 (MB) |
 | `--jvm-args <args>` | — | 양쪽에 적용할 추가 JVM 인수 |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | 클라이언트 창 너비 |
 | `--height <px>` | `480` | 클라이언트 창 높이 |
 | `--port <port>` | `25565` | 서버 포트 |
+| `--motd <text>` | `MCP Server` | 서버 목록에 표시되는 메시지 |
+| `--max-players <n>` | `20` | 최대 플레이어 수 |
+| `--gamemode <mode>` | `survival` | 기본 게임 모드 |
+| `--difficulty <diff>` | `easy` | 난이도 |
+| `--online-mode` | `false` | 플레이어 계정 온라인 검증 |
+| `--level-seed <seed>` | — | 월드 생성 시드 |
+| `--level-name <name>` | `world` | 월드 이름 |
+| `--level-type <type>` | `flat` | 월드 유형 |
+| `--view-distance <n>` | `10` | 시야 거리 (청크) |
 | `--mod-jar <path>` | — | 양쪽에 주입할 모드 JAR |
 | `--dry-run` | `false` | 계획만 출력하고 실행하지 않음 |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | 설치된 Java 버전 감지 |
 | `minecraft-mod-mcp status` | MCP 모드 연결 상태 표시 |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | 지정 버전의 모드 SDK 빌드 |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | 지정 버전의 모드 SDK 빌드 |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | 지정 버전의 유효한 서버/클라이언트 조합을 모두 테스트 |
 
 ---
 

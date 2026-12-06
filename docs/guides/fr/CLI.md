@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | Mémoire JVM maximale (Mo) |
 | `--min-memory <mb>` | `512` | Mémoire JVM minimale (Mo) |
 | `--jvm-args <args>` | — | Arguments JVM supplémentaires (séparés par espaces) |
+| `--extra-jvm <flag>` | — | Argument JVM supplémentaire (répéter l'option pour plusieurs) |
 | `--game-args <args>` | — | Arguments de jeu supplémentaires (séparés par espaces) |
 | `--fullscreen` | `false` | Lancer en plein écran |
 | `--width <px>` | `854` | Largeur de la fenêtre |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | Option | Défaut | Description |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Loader de mod |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Type de serveur |
+| `--port <port>` | `25565` | Port du serveur |
+| `--motd <text>` | `MCP Server` | Message affiché dans la liste des serveurs |
+| `--max-players <n>` | `20` | Nombre maximal de joueurs |
+| `--gamemode <mode>` | `survival` | Mode de jeu par défaut |
+| `--difficulty <diff>` | `easy` | Difficulté du monde |
+| `--online-mode` | `false` | Vérifier les comptes des joueurs en ligne |
+| `--pvp` | `true` | Dégâts entre joueurs (PVP) |
+| `--level-seed <seed>` | — | Graine de génération du monde |
+| `--level-name <name>` | `world` | Nom du monde |
+| `--level-type <type>` | `flat` | Type de monde |
+| `--white-list` | `false` | N'admettre que les joueurs de la liste blanche |
+| `--view-distance <n>` | `10` | Distance de rendu (en chunks) |
 | `--java <path>` | Détection auto | Chemin de l'exécutable Java |
 | `--memory <mb>` | `1024` | Mémoire JVM maximale (Mo) |
 | `--min-memory <mb>` | — | Mémoire JVM minimale (Mo) |
@@ -127,9 +141,10 @@ minecraft-mod-mcp serve <version> [options]
 | Option | Défaut | Description |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Loader de mod |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Type de serveur |
 | `--java <path>` | Détection auto | Chemin de l'exécutable Java |
 | `--memory <mb>` | `2048` | Mémoire max du client (Mo) |
-| `--min-memory <mb>` | — | Mémoire min du client (Mo) |
+| `--min-memory <mb>` | `512` | Mémoire min du client (Mo) |
 | `--server-memory <mb>` | `1024` | Mémoire max du serveur (Mo) |
 | `--server-min-memory <mb>` | — | Mémoire min du serveur (Mo) |
 | `--jvm-args <args>` | — | Arguments JVM supplémentaires pour les deux |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | Largeur de la fenêtre client |
 | `--height <px>` | `480` | Hauteur de la fenêtre client |
 | `--port <port>` | `25565` | Port du serveur |
+| `--motd <text>` | `MCP Server` | Message affiché dans la liste des serveurs |
+| `--max-players <n>` | `20` | Nombre maximal de joueurs |
+| `--gamemode <mode>` | `survival` | Mode de jeu par défaut |
+| `--difficulty <diff>` | `easy` | Difficulté du monde |
+| `--online-mode` | `false` | Vérifier les comptes des joueurs en ligne |
+| `--level-seed <seed>` | — | Graine de génération du monde |
+| `--level-name <name>` | `world` | Nom du monde |
+| `--level-type <type>` | `flat` | Type de monde |
+| `--view-distance <n>` | `10` | Distance de rendu (en chunks) |
 | `--mod-jar <path>` | — | JAR du mod pour les deux côtés |
 | `--dry-run` | `false` | Afficher le plan sans exécuter |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | Détecter les versions Java installées |
 | `minecraft-mod-mcp status` | Afficher l'état de connexion du mod MCP |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | Compiler le SDK de mod pour une version |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | Compiler le SDK de mod pour une version |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | Tester toutes les combinaisons serveur/client valides d'une version |
 
 ---
 
