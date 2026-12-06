@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | Максимальный пул памяти JVM (МБ) |
 | `--min-memory <mb>` | `512` | Минимальный пул памяти JVM (МБ) |
 | `--jvm-args <args>` | — | Дополнительные аргументы JVM (через пробел) |
+| `--extra-jvm <flag>` | — | Дополнительный аргумент JVM (можно повторять) |
 | `--game-args <args>` | — | Дополнительные аргументы игры (через пробел) |
 | `--fullscreen` | `false` | Запустить в полноэкранном режиме |
 | `--width <px>` | `854` | Ширина окна |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | Опция | По умолчанию | Описание |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Загрузчик модов |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Тип сервера |
+| `--port <port>` | `25565` | Порт сервера |
+| `--motd <text>` | `MCP Server` | Сообщение в списке серверов |
+| `--max-players <n>` | `20` | Максимальное число игроков |
+| `--gamemode <mode>` | `survival` | Режим игры по умолчанию |
+| `--difficulty <diff>` | `easy` | Сложность мира |
+| `--online-mode` | `false` | Проверять аккаунты игроков онлайн |
+| `--pvp` | `true` | Урон между игроками (PVP) |
+| `--level-seed <seed>` | — | Зерно генерации мира |
+| `--level-name <name>` | `world` | Название мира |
+| `--level-type <type>` | `flat` | Тип мира |
+| `--white-list` | `false` | Допускать только игроков из белого списка |
+| `--view-distance <n>` | `10` | Дальность прорисовки (в чанках) |
 | `--java <path>` | Автоопределение | Путь к исполняемому файлу Java |
 | `--memory <mb>` | `1024` | Максимальный пул памяти JVM (МБ) |
 | `--min-memory <mb>` | — | Минимальный пул памяти JVM (МБ) |
@@ -127,6 +141,7 @@ minecraft-mod-mcp serve <version> [options]
 | Опция | По умолчанию | Описание |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Загрузчик модов |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Тип сервера |
 | `--java <path>` | Автоопределение | Путь к исполняемому файлу Java |
 | `--memory <mb>` | `2048` | Макс. память клиента (МБ) |
 | `--min-memory <mb>` | — | Мин. память клиента (МБ) |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | Ширина окна клиента |
 | `--height <px>` | `480` | Высота окна клиента |
 | `--port <port>` | `25565` | Порт сервера |
+| `--motd <text>` | `MCP Server` | Сообщение в списке серверов |
+| `--max-players <n>` | `20` | Максимальное число игроков |
+| `--gamemode <mode>` | `survival` | Режим игры по умолчанию |
+| `--difficulty <diff>` | `easy` | Сложность мира |
+| `--online-mode` | `false` | Проверять аккаунты игроков онлайн |
+| `--level-seed <seed>` | — | Зерно генерации мира |
+| `--level-name <name>` | `world` | Название мира |
+| `--level-type <type>` | `flat` | Тип мира |
+| `--view-distance <n>` | `10` | Дальность прорисовки (в чанках) |
 | `--mod-jar <path>` | — | JAR мода для обеих сторон |
 | `--dry-run` | `false` | Показать план без выполнения |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | Обнаружить установленные версии Java |
 | `minecraft-mod-mcp status` | Показать состояние подключения мода MCP |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | Собрать SDK мода для версии |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | Собрать SDK мода для версии |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | Проверить все допустимые сочетания сервера и клиента для версии |
 
 ---
 

@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | 最大 JVM 記憶體池（MB） |
 | `--min-memory <mb>` | `512` | 最小 JVM 記憶體池（MB） |
 | `--jvm-args <args>` | — | 額外 JVM 參數（空格分隔） |
+| `--extra-jvm <flag>` | — | 額外 JVM 參數（可重複使用） |
 | `--game-args <args>` | — | 額外遊戲參數（空格分隔） |
 | `--fullscreen` | `false` | 全螢幕模式啟動 |
 | `--width <px>` | `854` | 視窗寬度 |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | 選項 | 預設值 | 說明 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | 模組載入器 |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 伺服器類型 |
+| `--port <port>` | `25565` | 伺服器埠 |
+| `--motd <text>` | `MCP Server` | 伺服器列表中顯示的訊息 |
+| `--max-players <n>` | `20` | 最大玩家數 |
+| `--gamemode <mode>` | `survival` | 預設遊戲模式 |
+| `--difficulty <diff>` | `easy` | 世界難度 |
+| `--online-mode` | `false` | 線上驗證玩家帳號 |
+| `--pvp` | `true` | 玩家對戰傷害（PVP） |
+| `--level-seed <seed>` | — | 世界生成種子 |
+| `--level-name <name>` | `world` | 世界名稱 |
+| `--level-type <type>` | `flat` | 世界類型 |
+| `--white-list` | `false` | 僅允許白名單中的玩家加入 |
+| `--view-distance <n>` | `10` | 視距（區塊） |
 | `--java <path>` | 自動偵測 | Java 執行檔路徑 |
 | `--memory <mb>` | `1024` | 最大 JVM 記憶體池（MB） |
 | `--min-memory <mb>` | — | 最小 JVM 記憶體池（MB） |
@@ -127,6 +141,7 @@ minecraft-mod-mcp serve <version> [options]
 | 選項 | 預設值 | 說明 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | 模組載入器 |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 伺服器類型 |
 | `--java <path>` | 自動偵測 | Java 執行檔路徑 |
 | `--memory <mb>` | `2048` | 客戶端最大記憶體（MB） |
 | `--min-memory <mb>` | — | 客戶端最小記憶體（MB） |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | 客戶端視窗寬度 |
 | `--height <px>` | `480` | 客戶端視窗高度 |
 | `--port <port>` | `25565` | 伺服器埠 |
+| `--motd <text>` | `MCP Server` | 伺服器列表中顯示的訊息 |
+| `--max-players <n>` | `20` | 最大玩家數 |
+| `--gamemode <mode>` | `survival` | 預設遊戲模式 |
+| `--difficulty <diff>` | `easy` | 世界難度 |
+| `--online-mode` | `false` | 線上驗證玩家帳號 |
+| `--level-seed <seed>` | — | 世界生成種子 |
+| `--level-name <name>` | `world` | 世界名稱 |
+| `--level-type <type>` | `flat` | 世界類型 |
+| `--view-distance <n>` | `10` | 視距（區塊） |
 | `--mod-jar <path>` | — | 雙方注入的模組 JAR |
 | `--dry-run` | `false` | 僅列印計畫，不執行 |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | 偵測已安裝的 Java 版本 |
 | `minecraft-mod-mcp status` | 顯示 MCP 模組連線狀態 |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | 為指定版本構建模組 SDK |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | 為指定版本構建模組 SDK |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | 測試指定版本所有可用的伺服器／客戶端組合 |
 
 ---
 

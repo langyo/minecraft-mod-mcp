@@ -54,6 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | Max JVM memory pool (MB) |
 | `--min-memory <mb>` | `512` | Min JVM memory pool (MB) |
 | `--jvm-args <args>` | — | Extra JVM arguments (space-separated) |
+| `--extra-jvm <flag>` | — | Extra JVM argument; repeat the option for several |
 | `--game-args <args>` | — | Extra game arguments (space-separated) |
 | `--fullscreen` | `false` | Launch in fullscreen mode |
 | `--width <px>` | `854` | Window width |
@@ -93,6 +94,19 @@ minecraft-mod-mcp server <version> [options]
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Mod loader |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Server type |
+| `--port <port>` | `25565` | Server port |
+| `--motd <text>` | `MCP Server` | Message shown in the server list |
+| `--max-players <n>` | `20` | Maximum number of players |
+| `--gamemode <mode>` | `survival` | Default game mode |
+| `--difficulty <diff>` | `easy` | World difficulty |
+| `--online-mode` | `false` | Verify player accounts online |
+| `--pvp` | `true` | Player-versus-player damage |
+| `--level-seed <seed>` | — | World generator seed |
+| `--level-name <name>` | `world` | World name |
+| `--level-type <type>` | `flat` | World type |
+| `--white-list` | `false` | Only allow whitelisted players |
+| `--view-distance <n>` | `10` | View distance in chunks |
 | `--java <path>` | Auto-detect | Java executable path |
 | `--memory <mb>` | `1024` | Max JVM memory pool (MB) |
 | `--min-memory <mb>` | — | Min JVM memory pool (MB) |
@@ -127,6 +141,7 @@ minecraft-mod-mcp serve <version> [options]
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | Mod loader |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | Server type |
 | `--java <path>` | Auto-detect | Java executable path |
 | `--memory <mb>` | `2048` | Client max memory (MB) |
 | `--min-memory <mb>` | — | Client min memory (MB) |
@@ -139,6 +154,15 @@ minecraft-mod-mcp serve <version> [options]
 | `--width <px>` | `854` | Client window width |
 | `--height <px>` | `480` | Client window height |
 | `--port <port>` | `25565` | Server port |
+| `--motd <text>` | `MCP Server` | Message shown in the server list |
+| `--max-players <n>` | `20` | Maximum number of players |
+| `--gamemode <mode>` | `survival` | Default game mode |
+| `--difficulty <diff>` | `easy` | World difficulty |
+| `--online-mode` | `false` | Verify player accounts online |
+| `--level-seed <seed>` | — | World generator seed |
+| `--level-name <name>` | `world` | World name |
+| `--level-type <type>` | `flat` | World type |
+| `--view-distance <n>` | `10` | View distance in chunks |
 | `--mod-jar <path>` | — | Mod JAR for both sides |
 | `--dry-run` | `false` | Print plan without executing |
 
@@ -179,7 +203,8 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 |---------|-------------|
 | `minecraft-mod-mcp java` | Detect installed Java versions |
 | `minecraft-mod-mcp status` | Show MCP mod connection status |
-| `minecraft-mod-mcp sdk <version> [--loader <l>] [--no-build]` | Build mod SDK for a version |
+| `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | Build mod SDK for a version |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | Test every valid server/client combination for a version |
 
 ---
 
