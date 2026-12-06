@@ -99,7 +99,7 @@ minecraft-mod-mcp server <version> [options]
 | `--motd <text>` | `MCP Server` | サーバー一覧に表示するメッセージ |
 | `--max-players <n>` | `20` | 最大プレイヤー数 |
 | `--gamemode <mode>` | `survival` | デフォルトのゲームモード |
-| `--difficulty <diff>` | `easy` | 世界の難易度 |
+| `--difficulty <diff>` | `easy` | ワールドの難易度 |
 | `--online-mode` | `false` | プレイヤーアカウントをオンラインで検証 |
 | `--pvp` | `true` | プレイヤー間のダメージ（PVP） |
 | `--level-seed <seed>` | — | ワールド生成のシード |
@@ -157,7 +157,7 @@ minecraft-mod-mcp serve <version> [options]
 | `--motd <text>` | `MCP Server` | サーバー一覧に表示するメッセージ |
 | `--max-players <n>` | `20` | 最大プレイヤー数 |
 | `--gamemode <mode>` | `survival` | デフォルトのゲームモード |
-| `--difficulty <diff>` | `easy` | 世界の難易度 |
+| `--difficulty <diff>` | `easy` | ワールドの難易度 |
 | `--online-mode` | `false` | プレイヤーアカウントをオンラインで検証 |
 | `--level-seed <seed>` | — | ワールド生成のシード |
 | `--level-name <name>` | `world` | ワールド名 |

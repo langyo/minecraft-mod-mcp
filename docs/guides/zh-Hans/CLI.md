@@ -54,7 +54,7 @@ minecraft-mod-mcp launch <version> [options]
 | `--memory <mb>` | `2048` | 最大 JVM 内存池（MB） |
 | `--min-memory <mb>` | `512` | 最小 JVM 内存池（MB） |
 | `--jvm-args <args>` | — | 额外 JVM 参数（空格分隔） |
-| `--extra-jvm <flag>` | — | 额外 JVM 参数（可重复使用） |
+| `--extra-jvm <flag>` | — | 额外 JVM 参数（可重复指定） |
 | `--game-args <args>` | — | 额外游戏参数（空格分隔） |
 | `--fullscreen` | `false` | 全屏模式启动 |
 | `--width <px>` | `854` | 窗口宽度 |
@@ -94,7 +94,7 @@ minecraft-mod-mcp server <version> [options]
 | 选项 | 默认值 | 说明 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | 模组加载器 |
-| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 服务端类型 |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 服务器类型 |
 | `--port <port>` | `25565` | 服务器端口 |
 | `--motd <text>` | `MCP Server` | 服务器列表中显示的消息 |
 | `--max-players <n>` | `20` | 最大玩家数 |
@@ -141,7 +141,7 @@ minecraft-mod-mcp serve <version> [options]
 | 选项 | 默认值 | 说明 |
 |--------|---------|-------------|
 | `--loader <forge\|fabric\|neoforge>` | `forge` | 模组加载器 |
-| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 服务端类型 |
+| `--type <vanilla\|spigot\|craftbukkit\|paper\|forge\|fabric\|neoforge>` | `vanilla` | 服务器类型 |
 | `--java <path>` | 自动检测 | Java 可执行文件路径 |
 | `--memory <mb>` | `2048` | 客户端最大内存（MB） |
 | `--min-memory <mb>` | — | 客户端最小内存（MB） |
@@ -204,7 +204,7 @@ minecraft-mod-mcp serve 1.21.11 --memory 4096 --server-memory 2048 --fullscreen
 | `minecraft-mod-mcp java` | 检测已安装的 Java 版本 |
 | `minecraft-mod-mcp status` | 显示 MCP 模组连接状态 |
 | `minecraft-mod-mcp sdk <version> [--loader <l>] [--java <path>] [--no-build]` | 为指定版本构建模组 SDK |
-| `minecraft-mod-mcp test-matrix <version> [--json]` | 测试指定版本所有可用的服务端/客户端组合 |
+| `minecraft-mod-mcp test-matrix <version> [--json]` | 测试指定版本所有有效的服务器/客户端组合 |
 
 ---
 

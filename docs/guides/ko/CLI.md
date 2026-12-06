@@ -101,7 +101,7 @@ minecraft-mod-mcp server <version> [options]
 | `--gamemode <mode>` | `survival` | 기본 게임 모드 |
 | `--difficulty <diff>` | `easy` | 난이도 |
 | `--online-mode` | `false` | 플레이어 계정 온라인 검증 |
-| `--pvp` | `true` | 플레이어 간 전투(PVP) 데미지 |
+| `--pvp` | `true` | 플레이어 간 전투 (PVP) 데미지 |
 | `--level-seed <seed>` | — | 월드 생성 시드 |
 | `--level-name <name>` | `world` | 월드 이름 |
 | `--level-type <type>` | `flat` | 월드 유형 |
