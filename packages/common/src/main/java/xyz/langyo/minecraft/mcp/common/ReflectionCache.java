@@ -27,6 +27,15 @@ public final class ReflectionCache {
     private static final Map<String, Method> discoveredMethods = new ConcurrentHashMap<>();
     private static volatile boolean fieldsDiscovered = false;
 
+    // 26.2 moved the open screen and the method that replaces it from
+    // Minecraft to its gui. Everything here goes by the official names, so a
+    // runtime with unnamed mappings keeps failing at the same places as before.
+    private static final String[] SCREEN_SETTER_NAMES = {"setScreen", "displayGuiScreen", "func_147108_a"};
+    private static final String[] SCREEN_GETTER_NAMES = {"screen", "currentScreen"};
+    private static final Set<String> noScreenSetter = ConcurrentHashMap.newKeySet();
+    private static volatile Field guiField;
+    private static volatile int guiFieldScans = 0;
+
     static final boolean LWJGL3;
 
     static {
@@ -472,6 +481,19 @@ public final class ReflectionCache {
         try { return mc.getClass().getMethod("screen").invoke(mc); } catch (Exception ignored) {}
         Field discovered = discoveredFields.get("screen");
         if (discovered != null) { try { discovered.setAccessible(true); return discovered.get(mc); } catch (Exception ignored) {} }
+        // 26.2 keeps the screen in the gui instead of the Minecraft fields below.
+        Object gui = guiScreenHolder(mc);
+        if (gui != null) {
+            for (String n : SCREEN_GETTER_NAMES) {
+                try { return gui.getClass().getMethod(n).invoke(gui); } catch (Exception ignored) {}
+            }
+            for (Field f : getAllFields(gui.getClass())) {
+                String n = f.getName();
+                if (n.equals("screen") || n.equals("currentScreen")) {
+                    try { f.setAccessible(true); return f.get(gui); } catch (Exception ignored) {}
+                }
+            }
+        }
         for (Field f : getAllFields(mc.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
             try {
@@ -480,6 +502,75 @@ public final class ReflectionCache {
                 if (val != null && isScreenInstance(val)) return val;
             } catch (Exception ignored) {}
         }
+        return null;
+    }
+
+    /** The object that owns the open screen: Minecraft up to 26.1, its gui from 26.2. */
+    static Object getScreenHolder(Object mc) {
+        if (findScreenSetter(mc.getClass(), SCREEN_SETTER_NAMES) != null) return mc;
+        Object gui = guiScreenHolder(mc);
+        return gui != null ? gui : mc;
+    }
+
+    /** Replaces the open screen; returns how ("setScreen", "gui.setScreen", ...) or null when there is no such method. */
+    static String setScreen(Object mc, Object screen, String... names) {
+        if (names.length == 0) names = SCREEN_SETTER_NAMES;
+        Object holder = getScreenHolder(mc);
+        Method m = findScreenSetter(holder.getClass(), names);
+        if (m == null) {
+            ReflectionHelper.dbg("setScreen: no screen setter on " + holder.getClass().getName()
+                    + " (holder=" + (holder == mc ? "mc" : "gui") + ")");
+            return null;
+        }
+        try {
+            m.invoke(holder, screen);
+            return holder == mc ? m.getName() : "gui." + m.getName();
+        } catch (Exception e) {
+            ReflectionHelper.dbg("setScreen failed via " + holder.getClass().getName() + "." + m.getName()
+                    + ": " + e);
+            return null;
+        }
+    }
+
+    /** The gui of a client that does not replace screens itself (26.2 up), or null. */
+    private static Object guiScreenHolder(Object mc) {
+        try {
+            Field f = guiField;
+            if (f != null) return f.get(mc);
+            // A handful of scans: the gui can still be null in the client's constructor.
+            if (guiFieldScans >= 4) return null;
+            guiFieldScans++;
+            for (Field cand : getAllFields(mc.getClass())) {
+                if (Modifier.isStatic(cand.getModifiers()) || cand.getType().isPrimitive()
+                        || cand.getType().getName().startsWith("java.")) continue;
+                cand.setAccessible(true);
+                Object v = cand.get(mc);
+                if (v != null && v != mc && findScreenSetter(v.getClass(), SCREEN_SETTER_NAMES) != null) {
+                    guiField = cand;
+                    ReflectionHelper.dbg("gui screen holder: field " + cand.getName() + " type " + cand.getType().getName());
+                    return v;
+                }
+            }
+            ReflectionHelper.dbg("gui screen holder: no field of " + mc.getClass().getName() + " exposes a screen setter");
+        } catch (Exception e) {
+            ReflectionHelper.dbg("gui screen holder scan failed: " + e);
+        }
+        return null;
+    }
+
+    private static Method findScreenSetter(Class<?> clazz, String... names) {
+        String key = clazz.getName() + "/" + String.join(",", names);
+        Method m = discoveredMethods.get(key);
+        if (m != null) return m;
+        if (noScreenSetter.contains(key)) return null;
+        for (Method cand : getAllMethods(clazz)) {
+            if (cand.getParameterCount() == 1 && Arrays.asList(names).contains(cand.getName())) {
+                cand.setAccessible(true);
+                discoveredMethods.put(key, cand);
+                return cand;
+            }
+        }
+        noScreenSetter.add(key);
         return null;
     }
 

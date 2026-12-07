@@ -50,4 +50,16 @@ public abstract class MouseMixin {
             ci.cancel();
         }
     }
+
+    // Vanilla locks the cursor whenever the open screen goes away (entering a
+    // world, closing any menu) and confines it to the window. While the agent
+    // owns the input the user's cursor has to stay free, so the lock is
+    // refused at its source instead of being undone on the next tick.
+    @Inject(method = "lockCursor", at = @At("HEAD"), cancellable = true)
+    private void refuseLockInControlMode(CallbackInfo ci) {
+        if (ReflectionHelper.isMcpControlMode()) {
+            this.isCursorLocked = false;
+            ci.cancel();
+        }
+    }
 }

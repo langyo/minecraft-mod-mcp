@@ -189,14 +189,7 @@ public final class ControlModeHelper {
                     String cn = screen.getClass().getName().toLowerCase();
                     if (cn.contains("ingamemenu") || cn.contains("pausemenu") || cn.contains("pausescreen")
                             || cn.contains("gamemenu") || cn.contains("options")) {
-                        for (java.lang.reflect.Method m : mc.getClass().getMethods()) {
-                            String n = m.getName();
-                            if ((n.equals("displayGuiScreen") || n.equals("setScreen") || n.equals("func_147108_a"))
-                                    && m.getParameterCount() == 1) {
-                                m.invoke(mc, (Object) null);
-                                break;
-                            }
-                        }
+                        ReflectionCache.setScreen(mc, null);
                     }
                 }
             } catch (Exception e) {
