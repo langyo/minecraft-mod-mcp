@@ -12,12 +12,19 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class McpHttpServer {
 
     private static final int PORT_START = McpConfig.PORT_START;
     private static final int PORT_END = McpConfig.PORT_END;
     private HttpServer server;
+    private ExecutorService executor;
+    private final AtomicInteger workerSeq = new AtomicInteger();
+    private final AtomicBoolean released = new AtomicBoolean();
+    /** The thread the era entry's client tick runs on, see noteGameThread(). */
+    private static volatile Thread gameThread;
     private final McpMessageHandler handler;
     private int port;
     private boolean loopbackOnly = true;
@@ -105,7 +112,14 @@ public class McpHttpServer {
             }
             if (lastErr != null) throw lastErr;
         }
-        server.setExecutor(Executors.newFixedThreadPool(8));
+        // Daemon workers: an open SSE stream parks a worker until the stream
+        // ends, and a parked non-daemon thread would keep the JVM alive.
+        executor = Executors.newFixedThreadPool(8, r -> {
+            Thread t = new Thread(r, "MCP-HTTP-" + workerSeq.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        });
+        server.setExecutor(executor);
         server.createContext("/api/screenshot", new ScreenshotHandler());
         server.createContext("/api/cmd", new CmdHandler());
         server.createContext("/api/events", new EventHandler());
@@ -119,6 +133,7 @@ public class McpHttpServer {
         server.start();
         ReflectionHelper.dbg("McpHttpServer: started on " + bindAddress + ":" + port
             + (isAuthConfigured() ? " (token auth enabled)" : " (no token configured; API is open on loopback)"));
+        startReleaseWatcher();
     }
 
     // ------------------------------------------------------------------
@@ -253,9 +268,81 @@ public class McpHttpServer {
     }
 
     public void stop() {
-        if (server != null) server.stop(0);
-        for (SseClient c : sseClients) c.active = false;
-        sseClients.clear();
+        if (!released.compareAndSet(false, true)) return;
+        HttpServer s = server;
+        ExecutorService pool = executor;
+        try {
+            if (s != null) s.stop(0);
+        } finally {
+            if (pool != null) pool.shutdownNow();
+            for (SseClient c : sseClients) c.active = false;
+            sseClients.clear();
+        }
+    }
+
+    /** Called on the client tick thread by the common tick helpers; the
+     *  server is only released once that thread has ended. The first caller
+     *  is kept for the life of the JVM: every era entry runs the tick helpers
+     *  on the client tick thread, so that is the thread that gets watched. */
+    public static void noteGameThread() {
+        if (gameThread == null) gameThread = Thread.currentThread();
+    }
+
+    // HttpServer's dispatcher thread is not a daemon and nothing used to end
+    // it, so on 26.x the JVM stayed alive after the player closed the game:
+    // vanilla no longer calls System.exit there and only its shutdown
+    // watchdog ended the process, after about 15 s and with a "Client
+    // shutdown from post-main" crash report. (Up to 1.21.11 the exit inside
+    // Minecraft.stop() made the leak invisible.) A daemon watcher releases
+    // the server once the client tick thread is gone and the JVM's main
+    // thread has returned. Releasing on the tick thread alone would be too
+    // early when a crash has killed it while the process lives on; releasing
+    // on the main thread alone when a launcher's main returns while the game
+    // still runs.
+    private void startReleaseWatcher() {
+        Thread watcher = new Thread(this::releaseWhenGameEnds,
+            "MCP-HTTP-release");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
+    private void releaseWhenGameEnds() {
+        while (!released.get()) {
+            try {
+                Thread.sleep(500L);
+            } catch (InterruptedException e) {
+                return;
+            }
+            Thread game = gameThread;
+            if (game != null && !game.isAlive() && mainThreadEnded()) {
+                try {
+                    stop();
+                    ReflectionHelper.dbg("McpHttpServer: released, "
+                        + "the game has ended");
+                } catch (RuntimeException e) {
+                    ReflectionHelper.dbg("McpHttpServer: release failed: " + e);
+                }
+                return;
+            }
+        }
+    }
+
+    /** The JVM creates its "DestroyJavaVM" thread when the main thread has
+     *  returned and it is only waiting for the non-daemon threads. The name
+     *  is HotSpot's; on a runtime that never shows it the watcher never
+     *  releases, which is the behaviour this change replaced. */
+    private static boolean mainThreadEnded() {
+        ThreadGroup root = Thread.currentThread().getThreadGroup();
+        while (root.getParent() != null) root = root.getParent();
+        Thread[] threads = new Thread[root.activeCount() + 16];
+        int count;
+        while ((count = root.enumerate(threads)) == threads.length) {
+            threads = new Thread[threads.length * 2];
+        }
+        for (int i = 0; i < count; i++) {
+            if ("DestroyJavaVM".equals(threads[i].getName())) return true;
+        }
+        return false;
     }
 
     private void emitEvent(CallEvent ev) {
