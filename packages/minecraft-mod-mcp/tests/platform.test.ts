@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { modVersionFromJar, modJarPath, deployModJar } from "../src/mc/platform.js";
 import { PACKAGE_VERSION } from "../src/mc/defaults.js";
+import { isWindows } from "../src/runtime/detector.js";
 
 describe("PACKAGE_VERSION", () => {
   it("is read from package.json, not a stale constant (issue #81)", () => {
@@ -151,5 +152,80 @@ describe("deployModJar", () => {
     utimesSync(src, future, future);
     deployModJar(mods, src);
     expect(readFileSync(dest, "utf-8")).toBe("rebuilt");
+  });
+});
+
+describe("jdkHome", () => {
+  const SAVED_ENV = ["APPDATA", "HOME", "USERPROFILE", "JDK_16_HOME"].map((k) => [k, process.env[k]] as const);
+  let root: string;
+  let exe: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "mcp-jdk-"));
+    process.env.APPDATA = root;
+    process.env.HOME = root;
+    process.env.USERPROFILE = root;
+    delete process.env.JDK_16_HOME;
+    exe = isWindows() ? "java.exe" : "java";
+    // platform.ts memoizes the .minecraft location, so it is loaded afresh
+    // against the temp home.
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    for (const [k, v] of SAVED_ENV) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  /** A directory below Gradle's jdks/, with the Java executable unless said otherwise. */
+  function gradleDir(name: string, nested: string | null = null, withJava = true): string {
+    const dir = join(root, ".gradle", "jdks", name, ...(nested ? [nested] : []));
+    mkdirSync(join(dir, "bin"), { recursive: true });
+    writeFileSync(join(dir, "release"), 'JAVA_VERSION="16.0.2"\n');
+    if (withJava) writeFileSync(join(dir, "bin", exe), "");
+    return dir;
+  }
+
+  function jdkHome16(): Promise<string | null> {
+    return import("../src/mc/platform.js").then((m) => m.jdkHome(16));
+  }
+
+  it("finds the JDK directly in the directory Gradle made", async () => {
+    const dir = gradleDir("eclipse_foundation-16-amd64-windows");
+    await expect(jdkHome16()).resolves.toBe(dir);
+  });
+
+  it("finds the JDK in the directory an archive added below it", async () => {
+    gradleDir("eclipse_foundation-16-amd64-windows", null, false);
+    const home = gradleDir("eclipse_foundation-16-amd64-windows", "jdk-16.0.2+7");
+    await expect(jdkHome16()).resolves.toBe(home);
+  });
+
+  it("leaves out a directory without the Java executable", async () => {
+    gradleDir("eclipse_foundation-16-amd64-windows", null, false);
+    await expect(jdkHome16()).resolves.toBeNull();
+
+    const good = gradleDir("eclipse_foundation-16-amd64-windows.2");
+    await expect(jdkHome16()).resolves.toBe(good);
+  });
+
+  it("is null without a directory of that version", async () => {
+    gradleDir("eclipse_adoptium-17-amd64-windows.2");
+    // Gradle keeps a lock file next to a toolchain directory it is making.
+    const jdks = join(root, ".gradle", "jdks");
+    writeFileSync(join(jdks, "eclipse_foundation-16-amd64-windows.lock"), "");
+    writeFileSync(join(jdks, "eclipse_foundation-16-amd64-windows"), "not a directory");
+    await expect(jdkHome16()).resolves.toBeNull();
+  });
+
+  it("takes the directory JDK_<version>_HOME names without looking further", async () => {
+    gradleDir("eclipse_foundation-16-amd64-windows");
+    const named = join(root, "named-by-env");
+    mkdirSync(named);
+    process.env.JDK_16_HOME = named;
+    await expect(jdkHome16()).resolves.toBe(named);
   });
 });

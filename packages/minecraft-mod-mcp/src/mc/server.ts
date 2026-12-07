@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, copyFileSync, readdirSync, symlinkSync, statSync, rmSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, copyFileSync, readdirSync, symlinkSync, statSync, rmSync, realpathSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { execSync, execFileSync } from "node:child_process";
 import { serverDir } from "./settings.js";
-import { assertAllowedProgram, JAVA_ALLOWLIST, SERVER_SCRIPT_ALLOWLIST } from "./spawnGuard.js";
+import { assertAllowedProgram, JAVA_ALLOWLIST, SERVER_SCRIPT_ALLOWLIST, spawnDetached } from "./spawnGuard.js";
 import { downloadFile, downloadForgeInstaller, downloadFabricLoader, downloadNeoforgeInstaller } from "./download.js";
 import { loadVersion } from "./versionJson.js";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -615,10 +615,10 @@ export async function installServer(
   return { serverDir: sDir, jarPath, versionId, mcVersion, serverType: effectiveType, javaVersion };
 }
 
-export function launchServer(
+export async function launchServer(
   setup: ServerSetup,
   opts?: LaunchServerOpts,
-): LaunchedServer {
+): Promise<LaunchedServer> {
   const port = opts?.port ?? GAME.defaultServerPort;
   const javaVersion = opts?.javaVersion ?? setup.javaVersion;
   const java = opts?.javaPath || findJavaForVersion(javaVersion);
@@ -663,12 +663,20 @@ export function launchServer(
   // right after launch; on Windows a non-detached child is in the parent's
   // process group and dies when the parent exits, so the server never runs.
   // detached:true spawns it in its own group so it survives the CLI exit.
-  const child = spawn(launchCmd, isRunScript ? [] : args, {
-    cwd: setup.serverDir,
-    stdio: ["ignore", logFd, logFd],
-    detached: true,
-    shell: isRunScript,
-  });
+  // Only a process the operating system started is reported as launched.
+  let child: ChildProcess;
+  try {
+    child = await spawnDetached(launchCmd, isRunScript ? [] : args, {
+      cwd: setup.serverDir,
+      stdio: ["ignore", logFd, logFd],
+      shell: isRunScript,
+    });
+  } catch (err) {
+    throw new Error(`Could not start the server: ${(err as Error).message}`);
+  } finally {
+    // Close the parent's copy of the log; the detached child keeps its own.
+    try { closeSync(logFd); } catch {}
+  }
   child.unref();
 
   child.on("error", (err) => {
