@@ -181,7 +181,7 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * The UUID a game gives an offline player: the version 3 UUID of
- * "OfflinePlayer:" and the name, which every launcher derives the same way.
+ * "OfflinePlayer:" and the name, which other launchers derive the same way.
  * It does not depend on the clock, so the same name is the same player again.
  */
 export function createOfflineUuid(username: string): string {

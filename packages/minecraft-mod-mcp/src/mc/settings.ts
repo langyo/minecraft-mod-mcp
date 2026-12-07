@@ -269,7 +269,8 @@ export function accountUuid(a: Account): string {
  * from a hash of the name and the clock, not from the derivation a game uses,
  * and it could be malformed: a 1.20.4 game refuses to start on a 37-character
  * one. An account that played under the stored value starts with new player
- * data in worlds that were not played under this UUID before.
+ * data in worlds that were not played under the offline UUID of its name
+ * before.
  */
 export function launchUuid(a: Account): string {
   return a.type === "offline" ? createOfflineUuid(a.username) : a.uuid;
