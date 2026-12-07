@@ -1257,7 +1257,7 @@ public final class PlayerWorldHelper {
             }
             if (!keyPressedWorked) {
                 ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, null,
-                        "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen");
+                        "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen", "func_147108_a", "m_91152_");
                 if (set.via != null) return "{\"screen_closed\":true,\"method\":\"" + set.via + "(null)\",\"was\":\"" + sn + "\"}";
                 // A runtime that failed the call must not be told the screen is gone; one
                 // without any screen setter keeps the answer it always gave.
