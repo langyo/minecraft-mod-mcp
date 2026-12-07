@@ -291,6 +291,7 @@ public final class ReflectionHelper {
     }
 
     public static void tickMcpControlMode(Object mc) {
+        McpHttpServer.noteGameThread();
         ControlModeHelper.tickMcpControlMode(mc);
     }
 
