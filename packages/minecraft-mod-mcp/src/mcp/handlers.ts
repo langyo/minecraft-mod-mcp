@@ -2,8 +2,8 @@ import { TOOLS } from "./tools.js";
 import type { ModClient } from "../api/modClient.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { GAME, PLAYER, SERVER } from "../mc/defaults.js";
-import { assertAllowedProgram, JAVA_ALLOWLIST } from "../mc/spawnGuard.js";
-import { spawn } from "node:child_process";
+import { assertAllowedProgram, JAVA_ALLOWLIST, spawnDetached } from "../mc/spawnGuard.js";
+import type { ChildProcess } from "node:child_process";
 import { openSync, closeSync } from "node:fs";
 import { join } from "node:path";
 import { loadVersionsData } from "../mc/versionsData.js";
@@ -259,14 +259,16 @@ async function launchMinecraft(params: Record<string, unknown>, mod: ModClient):
   if (!existsSync(logsDir)) mkdirSync(logsDir, { recursive: true });
   const stderrFd = openSync(join(logsDir, "mc-stderr.log"), "w");
   const stdoutFd = openSync(join(logsDir, "mc-stdout.log"), "w");
-  let child: ReturnType<typeof spawn>;
+  let child: ChildProcess | undefined;
   try {
-    child = spawn(cmd.java, cmd.args, {
+    // Only a process the operating system started is reported as launched.
+    child = await spawnDetached(cmd.java, cmd.args, {
       cwd: mcDir_,
       stdio: ["ignore", stdoutFd, stderrFd],
-      detached: true,
       env: { ...process.env, ...cmd.env },
     });
+  } catch (err) {
+    throw new Error(`Could not start the game: ${(err as Error).message}`);
   } finally {
     try { closeSync(stderrFd); closeSync(stdoutFd); } catch {}
   }
@@ -394,7 +396,7 @@ async function launchServerTool(params: Record<string, unknown>, _mod: ModClient
   if (params.difficulty) serverProps.difficulty = String(params.difficulty);
 
   const setup = await installServer(version, loader, undefined, serverType, serverProps);
-  const srv = launchServer(setup, {
+  const srv = await launchServer(setup, {
     maxMemoryMb: memory,
     minMemoryMb: params.min_memory ? Number(params.min_memory) : undefined,
     extraJvmArgs: params.jvm_args ? String(params.jvm_args) : undefined,
@@ -429,7 +431,7 @@ async function serveTool(params: Record<string, unknown>, mod: ModClient): Promi
   }
 
   const serverPort = Number(params.port) || GAME.defaultServerPort;
-  const srv = launchServer(setup, { maxMemoryMb: serverMem, port: serverPort, javaVersion: setup.javaVersion });
+  const srv = await launchServer(setup, { maxMemoryMb: serverMem, port: serverPort, javaVersion: setup.javaVersion });
 
   const { waitForServer } = await import("../mc/server.js");
   await waitForServer(setup.serverDir);
@@ -470,14 +472,18 @@ async function serveTool(params: Record<string, unknown>, mod: ModClient): Promi
   if (!existsSync(clientLogsDir)) mkdirSync(clientLogsDir, { recursive: true });
   const cErrFd = openSync(join(clientLogsDir, "mc-stderr.log"), "w");
   const cOutFd = openSync(join(clientLogsDir, "mc-stdout.log"), "w");
-  let child: ReturnType<typeof spawn>;
+  let child: ChildProcess | undefined;
   try {
-    child = spawn(cmd.java, cmd.args, {
+    // Only a process the operating system started is reported as launched.
+    child = await spawnDetached(cmd.java, cmd.args, {
       cwd: mcDir_,
       stdio: ["ignore", cOutFd, cErrFd],
-      detached: true,
       env: { ...process.env, ...cmd.env },
     });
+  } catch (err) {
+    throw new Error(
+      `Could not start the client: ${(err as Error).message} The server is running (pid ${srv.process.pid}, port ${srv.port}).`,
+    );
   } finally {
     try { closeSync(cErrFd); closeSync(cOutFd); } catch {}
   }
