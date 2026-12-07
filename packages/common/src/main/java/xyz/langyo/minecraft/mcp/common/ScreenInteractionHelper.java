@@ -793,8 +793,9 @@ public final class ScreenInteractionHelper {
             if (screen == null) return "{\"error\":\"no screen\"}";
             StringBuilder sb = new StringBuilder("{\"screen\":\"" + screen.getClass().getSimpleName() + "\",\"buttons\":[");
             // A screen of 1.13 and later keeps its widgets in two of these lists
-            // (children and renderables, buttons and children before 1.17), so a
-            // widget is listed once, from the first list that has it.
+            // (children and renderables, called drawables in Yarn; buttons and
+            // children before 1.17), so a widget is listed once, from the first
+            // list that has it.
             java.util.Set<Object> listed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             boolean first = true;
             for (Field f : ReflectionCache.getAllFields(screen.getClass())) {
@@ -865,13 +866,16 @@ public final class ScreenInteractionHelper {
         return 0;
     }
 
-    // getMessage() of a widget, by its name in the official mappings and in
-    // Yarn and by its id in a production Fabric game. The ids here and below
-    // were read from the Yarn files of 1.16.5, 1.18.2, 1.20.4 and 1.21.11.
-    private static final String[] MESSAGE_GETTERS = {"getMessage", "method_25369"};
-    // The text of a component: getString() in the official names, asString()
-    // in Yarn up to 1.18.2. From 1.20.4 on Yarn keeps asTruncatedString(int)
-    // only, which is the whole text as long as nothing is cut off.
+    // getMessage() of a widget: getMessage in the official mappings and in
+    // Yarn, m_6035_ in the Forge SRG names and method_25369 in a production
+    // Fabric game. The ids here and below were read from the Forge mapping
+    // files of 1.17.1 and 1.20.1 and the Yarn files of 1.16.5, 1.18.2, 1.19.4,
+    // 1.20.4 and 1.21.11.
+    private static final String[] MESSAGE_GETTERS = {"getMessage", "m_6035_", "method_25369"};
+    // The text of a component. getString() keeps its name in the Forge mapping
+    // files and in Yarn, asString() is Yarn's own up to 1.18.2. From 1.19.4 on
+    // Yarn has asTruncatedString(int) left, which is the whole text as long as
+    // nothing is cut off.
     private static final String[] TEXT_GETTERS = {"getString", "asString", "method_10851"};
     private static final String[] TRUNCATED_TEXT_GETTERS = {"asTruncatedString", "method_10858"};
     private static final java.util.Set<String> textVia = ConcurrentHashMap.newKeySet();
@@ -919,9 +923,11 @@ public final class ScreenInteractionHelper {
         return null;
     }
 
+    private static final java.util.regex.Pattern CONTROL_CHARS = java.util.regex.Pattern.compile("[\\x00-\\x1f\\x7f]");
+
     /** A label as it goes into JSON: a control character would end the string early. */
     private static String jsonText(String s) {
-        return s.replace("\\", "\\\\").replace("\"", "'").replaceAll("[\\x00-\\x1f\\x7f]", " ");
+        return CONTROL_CHARS.matcher(s.replace("\\", "\\\\").replace("\"", "'")).replaceAll(" ");
     }
 
     public static String clickButtonById(Object mc, int buttonId) {
