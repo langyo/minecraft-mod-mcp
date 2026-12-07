@@ -52,9 +52,12 @@ public class ModDevMcpMod implements ClientModInitializer {
     // ===== top-right overlay (resume / transfer buttons) =====
         private McpRenderer makeRenderer(Object ctx) {
         // The icon has anti-aliased edges: blend for the draw (the way
-        // DrawableHelper.fill does) and hand the frame back the blend state
-        // it had.
+        // DrawableHelper.fill does) and hand the frame back the blend and
+        // texture state it had. The color goes through GlStateManager so its
+        // color cache keeps matching the GL state: vanilla skips a color4f
+        // call that equals the cached one.
         final boolean blend = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
+        final boolean texture = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
         return new McpRenderer() {
             @Override public void fill(int x1, int y1, int x2, int y2, int color) {
                 float a = ((color >> 24) & 0xFF) / 255f, r = ((color >> 16) & 0xFF) / 255f,
@@ -67,13 +70,13 @@ public class ModDevMcpMod implements ClientModInitializer {
                         com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO);
                 org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
                 org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_QUADS);
-                org.lwjgl.opengl.GL11.glColor4f(r, g, b, a);
+                com.mojang.blaze3d.platform.GlStateManager.color4f(r, g, b, a);
                 org.lwjgl.opengl.GL11.glVertex2f(x1, y1);
                 org.lwjgl.opengl.GL11.glVertex2f(x1, y2);
                 org.lwjgl.opengl.GL11.glVertex2f(x2, y2);
                 org.lwjgl.opengl.GL11.glVertex2f(x2, y1);
                 org.lwjgl.opengl.GL11.glEnd();
-                org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+                if (texture) org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
                 if (!blend) com.mojang.blaze3d.platform.GlStateManager.disableBlend();
             }
             @Override public int drawString(Object font, String text, int x, int y, int color, boolean shadow) { return 0; }
