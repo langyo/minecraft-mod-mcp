@@ -107,12 +107,16 @@ describe("deployModJar", () => {
     mkdirSync(mods);
     writeFileSync(join(mods, "minecraft-mcp-server-plugin.jar"), "third party");
     writeFileSync(join(mods, "minecraft-mcp-1.21.11-forge-backup.jar"), "third party");
+    writeFileSync(join(mods, "minecraft-mcp-1.21.11-forge-38801C1.jar"), "third party");
+    writeFileSync(join(mods, "minecraft-mcp-1.21.11-forge-abc123.jar"), "third party");
     const src = join(root, "minecraft-mcp-1.21.7-forge-v0.4.27.jar");
     writeFileSync(src, "new");
 
     deployModJar(mods, src);
 
     expect(readdirSync(mods).sort()).toEqual([
+      "minecraft-mcp-1.21.11-forge-38801C1.jar",
+      "minecraft-mcp-1.21.11-forge-abc123.jar",
       "minecraft-mcp-1.21.11-forge-backup.jar",
       "minecraft-mcp-1.21.7-forge-v0.4.27.jar",
       "minecraft-mcp-server-plugin.jar",
