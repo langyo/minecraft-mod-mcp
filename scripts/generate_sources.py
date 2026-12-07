@@ -138,7 +138,8 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         draw_pre = ""
         draw_ctx = "graphics"
         draw_post = ""
-        draw_comment = ""
+        draw_comment = ("            // The event hands over the frame's own draw context and vanilla\n"
+                        "            // submits it afterwards: no second graphics, nothing to flush.\n")
     elif draw == "gg":
         draw_pre = ("            net.minecraft.client.gui.GuiGraphics g = "
                     "new net.minecraft.client.gui.GuiGraphics(\n"
@@ -194,8 +195,9 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         poll_state = ""
         hud_poll = ""
         hud_click_code = """
-    // The resume click is taken from the raw input event: 26.3 reads its
-    // input through SDL, so there is no GLFW button state to poll.
+    // The resume click is taken from the input event instead of being polled
+    // from the GLFW button state: 26.3 reads its input through SDL, so there
+    // is nothing to poll there, and one path serves every NeoForge build.
     private boolean hudClick() {
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -344,7 +346,7 @@ DRAW_COMMENT            DRAW_PRE
             }
             if (mc.level != null && SCREEN_EXPR != null) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleTransferOverlayClick(mx, my, mc);
-                CLOSE_PAUSEreturn "transfer_to_mcp".equals(r);
+CLOSE_PAUSE                return "transfer_to_mcp".equals(r);
             }
         } catch (Exception ignored) {}
         return false;
@@ -355,9 +357,10 @@ HUD_CLICK_CODE""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).repl
    .replace("HUD_CLICK_CODE", hud_click_code).replace("SCREEN_EXPR", screen_expr) \
    .replace("CLOSE_PAUSE", close_pause)
     if draw in ("gge", "ggx"):
-        # DRAW_COMMENT / DRAW_PRE / DRAW_POST are empty here: leave no
-        # whitespace-only lines behind.
-        core = "\n".join(line if line.strip() else "" for line in core.split("\n"))
+        # DRAW_PRE and DRAW_POST are empty here: drop the lines that held
+        # nothing but the indentation in front of those placeholders.
+        core = "".join(line for line in core.splitlines(keepends=True)
+                       if line.strip() or line == "\n")
 
     hud_cls = ("net.minecraftforge" if ns == "mf" else "net.neoforged.neoforge") + ".client.event."
     if hud == "gui_overlay":
@@ -724,7 +727,7 @@ def _forge_modern_body(mc, loader):
                         && mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
                     mc.gui.setScreen(null);
                 }
-                """
+"""
         block, register = overlay_block_forge("neo", "gui", "screen", "neo_post", draw, False,
                                               "getGuiGraphics", mouse="handler",
                                               hud_click="input_event", screen_expr=screen_expr,

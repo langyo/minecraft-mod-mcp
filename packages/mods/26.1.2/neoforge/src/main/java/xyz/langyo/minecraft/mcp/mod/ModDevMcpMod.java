@@ -74,7 +74,8 @@ public class ModDevMcpMod {
         try {
             if (screen == null || xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-
+            // The event hands over the frame's own draw context and vanilla
+            // submits it afterwards: no second graphics, nothing to flush.
             if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) {
                 xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderResumeButton(
                         makeRenderer(graphics), null, "", screen.width, screen.height, mx, my);
@@ -82,7 +83,6 @@ public class ModDevMcpMod {
                 xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderTransferButton(
                         makeRenderer(graphics), null, "", screen.width, screen.height, mx, my);
             }
-
         } catch (Exception ignored) {}
     }
 
@@ -101,8 +101,9 @@ public class ModDevMcpMod {
         return false;
     }
 
-    // The resume click is taken from the raw input event: 26.3 reads its
-    // input through SDL, so there is no GLFW button state to poll.
+    // The resume click is taken from the input event instead of being polled
+    // from the GLFW button state: 26.3 reads its input through SDL, so there
+    // is nothing to poll there, and one path serves every NeoForge build.
     private boolean hudClick() {
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
