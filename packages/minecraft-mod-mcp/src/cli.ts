@@ -5,7 +5,7 @@ import { loadVersionsData } from "./mc/versionsData.js";
 import { getVersions, getVersion, getVersionForLoader, loaders, getFgEra, type Loader, DEFAULT_FABRIC_LOADER_VERSION } from "./mc/versions.js";
 import { loadVersionMerged } from "./mc/versionJson.js";
 import { buildLaunchCommand, ensureJavaForLaunch, type LaunchConfig } from "./mc/launch.js";
-import { loadConfig, saveConfig, addAccount, selectedAccount, gameDirPath, javaExecPath, accountUuid, accountUsername, accountAccessToken, accountUserType, ensureMcpToken, type Account } from "./mc/settings.js";
+import { loadConfig, saveConfig, addAccount, selectedAccount, gameDirPath, javaExecPath, accountUuid, accountUsername, accountAccessToken, accountUserType, launchUuid, ensureMcpToken, type Account } from "./mc/settings.js";
 import { detectJavas } from "./mc/javaDetect.js";
 import { ensureJavaInstalled } from "./mc/javaDownload.js";
 import { startDeviceAuth, pollDeviceAuth, createOfflineUuid } from "./mc/auth.js";
@@ -243,7 +243,7 @@ Options:
     ),
     javaPath: typeof values.java === "string" ? values.java : javaExecPath(config) ?? undefined,
     playerName: account ? accountUsername(account) : PLAYER.defaultName,
-    uuid: account ? accountUuid(account) : PLAYER.defaultUuid,
+    uuid: account ? launchUuid(account) : PLAYER.defaultUuid,
     accessToken: account ? accountAccessToken(account) : PLAYER.defaultAccessToken,
     userType: account ? accountUserType(account) : PLAYER.defaultUserType,
     width: typeof values.width === "string" ? parseInt(values.width, 10) : config.width,
