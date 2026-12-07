@@ -1112,14 +1112,16 @@ def fabric_mod(mc):
     # menu it was clicked on itself, on every era. yarn names the pause menu
     # PauseScreen in 1.14.2 and GameMenuScreen from 1.14.3 to 1.21.x (the class
     # each version's mixin cancels); 26.2+ runs official names.
-    # MinecraftClient.openScreen(Screen) is setScreen(Screen) from 1.17 on.
+    # MinecraftClient.openScreen(Screen) is setScreen(Screen) from 1.17 on, and
+    # 26.2 moved it from Minecraft to Minecraft.gui.
     if k <= (1, 14, 2):
         pause_screen = "net.minecraft.client.gui.screen.PauseScreen"
     elif official:
         pause_screen = "net.minecraft.client.gui.screens.PauseScreen"
+        close_call = "mc.gui.setScreen(null)"
     else:
         pause_screen = "net.minecraft.client.gui.screen.GameMenuScreen"
-    close_call = "mc.setScreen(null)" if (official or k >= (1, 17, 0)) else "mc.openScreen(null)"
+        close_call = "mc.setScreen(null)" if k >= (1, 17, 0) else "mc.openScreen(null)"
     close_pause = """                if ("transfer_to_mcp".equals(r)
                         && SCREEN_FIELD instanceof PAUSE_SCREEN) {
                     CLOSE_CALL;
