@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class McpHttpServer {
@@ -21,7 +22,7 @@ public class McpHttpServer {
     private HttpServer server;
     private ExecutorService executor;
     private final AtomicInteger workerSeq = new AtomicInteger();
-    private volatile boolean released;
+    private final AtomicBoolean released = new AtomicBoolean();
     /** The thread the era entry's client tick runs on, see noteGameThread(). */
     private static volatile Thread gameThread;
     private final McpMessageHandler handler;
@@ -267,8 +268,7 @@ public class McpHttpServer {
     }
 
     public void stop() {
-        if (released) return;
-        released = true;
+        if (!released.compareAndSet(false, true)) return;
         HttpServer s = server;
         ExecutorService pool = executor;
         try {
@@ -281,7 +281,9 @@ public class McpHttpServer {
     }
 
     /** Called on the client tick thread by the common tick helpers; the
-     *  server is only released once that thread has ended. */
+     *  server is only released once that thread has ended. The first caller
+     *  is kept for the life of the JVM: every era entry runs the tick helpers
+     *  on the client tick thread, so that is the thread that gets watched. */
     public static void noteGameThread() {
         if (gameThread == null) gameThread = Thread.currentThread();
     }
@@ -293,7 +295,10 @@ public class McpHttpServer {
     // shutdown from post-main" crash report. (Up to 1.21.11 the exit inside
     // Minecraft.stop() made the leak invisible.) A daemon watcher releases
     // the server once the client tick thread is gone and the JVM's main
-    // thread has returned.
+    // thread has returned. Releasing on the tick thread alone would be too
+    // early when a crash has killed it while the process lives on; releasing
+    // on the main thread alone when a launcher's main returns while the game
+    // still runs.
     private void startReleaseWatcher() {
         Thread watcher = new Thread(this::releaseWhenGameEnds,
             "MCP-HTTP-release");
@@ -302,7 +307,7 @@ public class McpHttpServer {
     }
 
     private void releaseWhenGameEnds() {
-        while (!released) {
+        while (!released.get()) {
             try {
                 Thread.sleep(500L);
             } catch (InterruptedException e) {
@@ -310,16 +315,22 @@ public class McpHttpServer {
             }
             Thread game = gameThread;
             if (game != null && !game.isAlive() && mainThreadEnded()) {
-                stop();
-                ReflectionHelper.dbg("McpHttpServer: released, "
-                    + "the game has ended");
+                try {
+                    stop();
+                    ReflectionHelper.dbg("McpHttpServer: released, "
+                        + "the game has ended");
+                } catch (RuntimeException e) {
+                    ReflectionHelper.dbg("McpHttpServer: release failed: " + e);
+                }
                 return;
             }
         }
     }
 
     /** The JVM creates its "DestroyJavaVM" thread when the main thread has
-     *  returned and it is only waiting for the non-daemon threads. */
+     *  returned and it is only waiting for the non-daemon threads. The name
+     *  is HotSpot's; on a runtime that never shows it the watcher never
+     *  releases, which is the behaviour this change replaced. */
     private static boolean mainThreadEnded() {
         ThreadGroup root = Thread.currentThread().getThreadGroup();
         while (root.getParent() != null) root = root.getParent();
