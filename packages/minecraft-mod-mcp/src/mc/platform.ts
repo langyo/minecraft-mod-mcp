@@ -56,7 +56,9 @@ export function launcherDir(): string {
 // Version suffix of an MCP mod jar name: "-1.2.3.jar" (local builds),
 // "-v1.2.3.jar" (release / cache) or "-1.2.3-SNAPSHOT.jar". Unversioned
 // release names ("minecraft-mcp-1.12.2-forge.jar") end in the loader and do
-// not match, so an MC version is never mistaken for the mod version.
+// not match, so an MC version is never mistaken for the mod version. A CI
+// artifact ("minecraft-mcp-1.21.11-forge-c1b22d7.jar") carries the commit id
+// there and reads as unversioned too.
 const JAR_VERSION_RE = /-v?(\d+\.\d+\.\d+(?:-SNAPSHOT)?)\.jar$/i;
 
 /** Mod version embedded in a jar file name, or null when the name carries none. */
@@ -111,14 +113,17 @@ export function modJarPath(mcVersion: string, loader: string): string | null {
   return null;
 }
 
-// Names this project gives its own mod jars: release/cache names and the
+// Names this project gives its own mod jars: release/cache names, the CI
+// artifacts and dev builds (the commit id in place of the version) and the
 // local Gradle output. Anything else in mods/ belongs to the user.
-const MCP_JAR_RE = /^(minecraft-mcp-\d[\w.]*-(forge|fabric|neoforge)(-v[\d.]+)?|minecraft-moddev-mcp-.+)\.jar$/;
+const MCP_JAR_RE = /^(minecraft-mcp-\d[\w.]*-(forge|fabric|neoforge)(-v[\d.]+|-[0-9a-f]{7,40})?|minecraft-moddev-mcp-.+)\.jar$/;
 
 /**
  * Copy a mod jar into a mods/ directory, first removing stale copies of the
  * MCP mod. Version-keyed jar names would otherwise leave two copies side by
  * side and the loader refuses to start with a duplicate mod (issue #81).
+ * Forge does not refuse: it keeps the first of two files with the same mod
+ * id and version, so the game then runs the old build without a word.
  */
 export function deployModJar(modsDir: string, modJar: string): string {
   if (!existsSync(modsDir)) mkdirSync(modsDir, { recursive: true });

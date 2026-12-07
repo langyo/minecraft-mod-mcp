@@ -24,6 +24,7 @@ describe("modVersionFromJar", () => {
   it("never mistakes the MC version of an unversioned name for the mod version", () => {
     expect(modVersionFromJar("minecraft-mcp-1.12.2-forge.jar")).toBeNull();
     expect(modVersionFromJar("minecraft-mcp-26.1.2-neoforge.jar")).toBeNull();
+    expect(modVersionFromJar("minecraft-mcp-1.21.11-forge-c1b22d7.jar")).toBeNull();
   });
 });
 
@@ -105,12 +106,30 @@ describe("deployModJar", () => {
     const mods = join(root, "mods");
     mkdirSync(mods);
     writeFileSync(join(mods, "minecraft-mcp-server-plugin.jar"), "third party");
+    writeFileSync(join(mods, "minecraft-mcp-1.21.11-forge-backup.jar"), "third party");
     const src = join(root, "minecraft-mcp-1.21.7-forge-v0.4.27.jar");
     writeFileSync(src, "new");
 
     deployModJar(mods, src);
 
-    expect(readdirSync(mods).sort()).toEqual(["minecraft-mcp-1.21.7-forge-v0.4.27.jar", "minecraft-mcp-server-plugin.jar"]);
+    expect(readdirSync(mods).sort()).toEqual([
+      "minecraft-mcp-1.21.11-forge-backup.jar",
+      "minecraft-mcp-1.21.7-forge-v0.4.27.jar",
+      "minecraft-mcp-server-plugin.jar",
+    ]);
+  });
+
+  it("replaces a dev build that carries the commit id in place of a version", () => {
+    const mods = join(root, "mods");
+    mkdirSync(mods);
+    writeFileSync(join(mods, "minecraft-mcp-1.21.11-forge-38801c1.jar"), "old");
+    writeFileSync(join(mods, "minecraft-mcp-1.21.11-forge-v0.4.27.jar"), "old");
+    const src = join(root, "minecraft-mcp-1.21.11-forge-c1b22d7.jar");
+    writeFileSync(src, "new");
+
+    deployModJar(mods, src);
+
+    expect(readdirSync(mods).sort()).toEqual(["minecraft-mcp-1.21.11-forge-c1b22d7.jar"]);
   });
 
   it("refreshes a same-named jar only when the source is newer", () => {
