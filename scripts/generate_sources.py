@@ -17,6 +17,7 @@ implementations live in packages/mods/1.7.x (see _read_ref_source).
 All version/group data comes from version_config.py — nothing is hardcoded here.
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -103,15 +104,18 @@ def _overlay_renderer_java(draw):
 
 
 def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMatrixStack",
-                        mouse="glfw", hud_click="poll", screen_expr="mc.screen", close_pause=""):
+                        mouse="glfw", hud_click="poll", screen_expr="mc.screen", close_pause="",
+                        bus="annotated"):
     """Build the overlay block for forge/neoforge 1.13+.
 
     ns:        "mf" (net.minecraftforge) or "neo" (net.neoforged.neoforge)
     hud:       "rgo" RenderGameOverlayEvent.Post | "gui" RenderGuiEvent.Post
                | "gui_overlay" RenderGuiOverlayEvent.Post
+               | "chat" CustomizeGuiOverlayEvent.Chat (Forge 1.20.6+)
     screen:    "screen" ScreenEvent.Render.Post/MouseButtonPressed/Init.Post
                | "guiscreen" legacy GuiScreenEvent names
     tick:      "forge_tick" TickEvent.ClientTickEvent | "neo_post" ClientTickEvent.Post
+               | "forge_post" ClientTickEvent.Post (Forge 1.21.6+)
     draw:      "gl" | "ms" (GuiComponent.fill + PoseStack) | "gg" (GuiGraphics.fill)
                | "gge" / "ggx": draw into the context the event hands over
                (GuiGraphics on NeoForge 1.21.11, GuiGraphicsExtractor on 26.x)
@@ -125,7 +129,21 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
                  carrying their own indentation and a trailing newline; they
                  land right before the return of the transfer branch. Empty
                  leaves the template untouched.
+    bus:       "annotated": @SubscribeEvent handlers, the mod object registered
+               on the game bus | "static": Forge 1.21.6+, one addListener call
+               per handler on the event's own BUS field; the two cancellable
+               handlers return a boolean instead of calling setCanceled
     """
+    if bus == "static":
+        # The listener list below names the Forge 1.21.6+ events one by one,
+        # so it only matches this one combination.
+        if (ns != "mf" or hud != "chat" or screen != "screen" or tick != "forge_post"
+                or hud_click != "input_event" or take_over):
+            raise ValueError("bus='static' supports only the Forge 1.21.6+ overlay:"
+                             " hud='chat', screen='screen', tick='forge_post',"
+                             " hud_click='input_event', take_over=False")
+    if tick == "forge_post" and bus != "static":
+        raise ValueError("tick='forge_post' needs bus='static'")
     subscribe = ("net.minecraftforge.eventbus.api.SubscribeEvent" if ns == "mf"
                  else "net.neoforged.bus.api.SubscribeEvent")
 
@@ -199,7 +217,7 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         hud_click_code = """
     // The resume click is taken from the input event instead of being polled
     // from the GLFW button state: 26.3 reads its input through SDL, so there
-    // is nothing to poll there, and one path serves every 1.21.5+ build.
+    // is nothing to poll there, and one path serves every INPUT_EVENT_SCOPE build.
     private boolean hudClick() {
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -210,15 +228,23 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         } catch (Exception ignored) {}
         return false;
     }
-"""
-        input_sub = """
+""".replace("INPUT_EVENT_SCOPE", "1.21.5+" if ns == "neo" else "1.20.6+")
+        event_pkg = "net.neoforged.neoforge" if ns == "neo" else "net.minecraftforge"
+        if bus == "static":
+            input_sub = """
+    public boolean onInputMouseButton(EVENT_PKG.client.event.InputEvent.MouseButton.Pre event) {
+        return event.getButton() == 0 && event.getAction() == 1 && hudClick();
+    }
+""".replace("EVENT_PKG", event_pkg)
+        else:
+            input_sub = """
     @SUBSCRIBE
     public void onInputMouseButton(EVENT_PKG.client.event.InputEvent.MouseButton.Pre event) {
         if (event.getButton() == 0 && event.getAction() == 1 && hudClick()) {
             event.setCanceled(true);
         }
     }
-""".replace("SUBSCRIBE", subscribe).replace("EVENT_PKG", "net.neoforged.neoforge" if ns == "neo" else "net.minecraftforge")
+""".replace("SUBSCRIBE", subscribe).replace("EVENT_PKG", event_pkg)
     else:
         poll_state = "    private static boolean prevLeftDown = false;\n"
         hud_poll = """            long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
@@ -242,6 +268,10 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
     public void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         tickOverlay();
     }""".replace("SUBSCRIBE", subscribe)
+    elif tick == "forge_post":
+        tick_code = """    public void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent.Post event) {
+        tickOverlay();
+    }"""
     else:
         tick_code = """    @SUBSCRIBE
     public void onClientTick(%PKG%.event.TickEvent.ClientTickEvent event) {
@@ -278,20 +308,28 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
     if screen == "none":
         screen_block = ""
     else:
+        screen_event = "net.minecraftforge.client.event.ScreenEvent" if ns == "mf" else "net.neoforged.neoforge.client.event.ScreenEvent"
+        if bus == "static":
+            screen_click = """    public boolean onScreenClick(ScreenEventCls.MouseButtonPressed.Pre event) {
+        return event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY());
+    }"""
+        else:
+            screen_click = """    @SUBSCRIBE
+    public void onScreenClick(ScreenEventCls.MouseButtonPressed.Pre event) {
+        if (event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY())) {
+            event.setCanceled(true);
+        }
+    }"""
         screen_block = """
     @SUBSCRIBE
     public void onScreenRender(ScreenEventCls.Render.Pre event) {
         renderScreenOverlay(SCREEN_ARG, event.getScreen(), (int) event.getMouseX(), (int) event.getMouseY());
     }
 
-    @SUBSCRIBE
-    public void onScreenClick(ScreenEventCls.MouseButtonPressed.Pre event) {
-        if (event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY())) {
-            event.setCanceled(true);
-        }
-    }TAKE_OVER""".replace("SUBSCRIBE", subscribe) \
-        .replace("ScreenEventCls", "net.minecraftforge.client.event.ScreenEvent" if ns == "mf" else "net.neoforged.neoforge.client.event.ScreenEvent") \
+SCREEN_CLICKTAKE_OVER""".replace("SUBSCRIBE", subscribe) \
+        .replace("ScreenEventCls", screen_event) \
         .replace("SCREEN_ARG", screen_arg) \
+        .replace("SCREEN_CLICK", screen_click.replace("SUBSCRIBE", subscribe).replace("ScreenEventCls", screen_event)) \
         .replace("TAKE_OVER", take_over_code)
 
     core = """
@@ -380,6 +418,11 @@ HUD_CLICK_CODE""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).repl
         if (event.getType() != EV_CLS.ElementType.CHAT) return;
         renderHudOverlay(event.STACK_ACC());
     }""".replace("SUBSCRIBE", subscribe).replace("EV_CLS", ev_cls).replace("STACK_ACC", stack_acc)
+    elif hud == "chat":
+        hud_sub = """    @SUBSCRIBE
+    public void onHudOverlay(net.minecraftforge.client.event.CustomizeGuiOverlayEvent.Chat event) {
+        renderHudOverlay(event.getGuiGraphics());
+    }""".replace("SUBSCRIBE", subscribe)
     else:
         ev_cls = hud_cls + "RenderGuiEvent"
         hud_sub = """    @SUBSCRIBE
@@ -391,7 +434,22 @@ HUD_CLICK_CODE""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).repl
 
     game_bus = ("net.minecraftforge.common.MinecraftForge.EVENT_BUS"
                 if ns == "mf" else "net.neoforged.neoforge.common.NeoForge.EVENT_BUS")
-    register_code = "        %s.register(this);" % game_bus
+    if bus == "static":
+        # Every handler is registered on its event's own BUS field, so the
+        # handler methods carry no annotation.
+        subscribers = re.sub(r"(?m)^ +@\S*SubscribeEvent\n", "", subscribers)
+        client_events = "net.minecraftforge.client.event."
+        listeners = [(client_events + "CustomizeGuiOverlayEvent.Chat", "onHudOverlay")]
+        if screen != "none":
+            listeners.append((client_events + "ScreenEvent.Render.Pre", "onScreenRender"))
+            listeners.append((client_events + "ScreenEvent.MouseButtonPressed.Pre", "onScreenClick"))
+        listeners.append(("net.minecraftforge.event.TickEvent.ClientTickEvent.Post", "onClientTick"))
+        if hud_click == "input_event":
+            listeners.append((client_events + "InputEvent.MouseButton.Pre", "onInputMouseButton"))
+        register_code = ("\n" + " " * 8).join(
+            "        %s.BUS.addListener(this::%s);" % (event, handler) for event, handler in listeners)
+    else:
+        register_code = "        %s.register(this);" % game_bus
 
     return core + "\n" + subscribers + "\n", register_code
 
@@ -701,6 +759,16 @@ public class ModDevMcpMod {
 
 
 
+def _close_pause_block():
+    """Close the pause menu after a transfer click on 26.2+, where the common
+    transfer helper cannot reach the screen setter that moved to the gui."""
+    return """                if ("transfer_to_mcp".equals(r)
+                        && mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                    mc.gui.setScreen(null);
+                }
+"""
+
+
 def _forge_modern_body(mc, loader):
     """Overlay block + register statement for forge/neoforge 1.17+ templates.
 
@@ -723,19 +791,25 @@ def _forge_modern_body(mc, loader):
         # handler and draws into the context the event hands over.
         draw = "ggx" if k >= (26, 1, 0) else "gge"
         screen_expr = "mc.gui.screen()" if k >= (26, 2, 0) else "mc.screen"
-        close_pause = ""
-        if k >= (26, 2, 0):
-            # The common transfer helper closes the menu through
-            # Minecraft.setScreen, which 26.2 moved to the gui.
-            close_pause = """                if ("transfer_to_mcp".equals(r)
-                        && mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
-                    mc.gui.setScreen(null);
-                }
-"""
         block, register = overlay_block_forge("neo", "gui", "screen", "neo_post", draw, False,
                                               mouse="handler",
                                               hud_click="input_event", screen_expr=screen_expr,
-                                              close_pause=close_pause)
+                                              close_pause=_close_pause_block() if k >= (26, 2, 0) else "")
+        return block, register
+
+    if not nf and k >= (1, 20, 6):
+        # Forge dropped RenderGuiEvent in 1.20.5 for CustomizeGuiOverlayEvent
+        # and moved to per-event BUS fields in 1.21.6; the 26.x draw context
+        # and gui-held screen are the same as on NeoForge.
+        bus = "static" if k >= (1, 21, 6) else "annotated"
+        block, register = overlay_block_forge("mf", "chat", "screen",
+                                              "forge_post" if bus == "static" else "forge_tick",
+                                              "ggx" if k >= (26, 1, 0) else "gge", False,
+                                              mouse="glfw" if k < (1, 21, 5) else "handler",
+                                              hud_click="input_event",
+                                              screen_expr="mc.gui.screen()" if k >= (26, 2, 0) else "mc.screen",
+                                              close_pause=_close_pause_block() if k >= (26, 2, 0) else "",
+                                              bus=bus)
         return block, register
 
     # Era selection for the HUD event + draw flavor. GuiGraphics only exists
@@ -743,10 +817,6 @@ def _forge_modern_body(mc, loader):
     # GuiComponent.fill over a PoseStack taken from the event.
     if k <= (1, 16, 99):
         return "", ""   # legacy mappings eras: overlay block not emitted yet
-    if k >= (26, 1, 0):
-        return "", ""   # MC 26.x GUI extraction API: overlay hook is a follow-up
-    if not nf and k >= (1, 20, 6):
-        return "", ""   # forge 1.20.6+ split its client event system: follow-up
     if k <= (1, 19, 99):
         # 1.17.1-1.19.4: 1.17.x is HUD-only (no ScreenEvent.Render yet);
         # 1.19.x carries the full screen hooks over a PoseStack.
