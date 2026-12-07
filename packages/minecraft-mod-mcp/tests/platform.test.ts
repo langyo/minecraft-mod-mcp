@@ -191,6 +191,10 @@ describe("jdkHome", () => {
 
   it("is null without a directory of that version", async () => {
     gradleDir("eclipse_adoptium-17-amd64-windows.2");
+    // Gradle keeps a lock file next to a toolchain directory it is making.
+    const jdks = join(root, ".gradle", "jdks");
+    writeFileSync(join(jdks, "eclipse_foundation-16-amd64-windows.lock"), "");
+    writeFileSync(join(jdks, "eclipse_foundation-16-amd64-windows"), "not a directory");
     await expect(jdkHome16()).resolves.toBeNull();
   });
 
