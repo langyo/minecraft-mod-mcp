@@ -3,6 +3,7 @@ package xyz.langyo.minecraft.mcp.common;
 import java.awt.Robot;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -189,14 +190,7 @@ public final class ControlModeHelper {
                     String cn = screen.getClass().getName().toLowerCase();
                     if (cn.contains("ingamemenu") || cn.contains("pausemenu") || cn.contains("pausescreen")
                             || cn.contains("gamemenu") || cn.contains("options")) {
-                        for (java.lang.reflect.Method m : mc.getClass().getMethods()) {
-                            String n = m.getName();
-                            if ((n.equals("displayGuiScreen") || n.equals("setScreen") || n.equals("func_147108_a"))
-                                    && m.getParameterCount() == 1) {
-                                m.invoke(mc, (Object) null);
-                                break;
-                            }
-                        }
+                        ReflectionCache.setScreen(mc, null);
                     }
                 }
             } catch (Exception e) {
@@ -227,6 +221,46 @@ public final class ControlModeHelper {
     }
 
     public static boolean isMouseReleaseActive() { return mouseReleaseActive; }
+
+    private static volatile Field missTimeField;
+    private static volatile boolean missTimeReported;
+
+    /**
+     * Called by the era mixins after they cancelled vanilla's cursor grab in
+     * control mode. The grab also armed vanilla's post-grab attack delay
+     * (missTime, attackCooldown up to 1.21.11): a left button that is still
+     * held when the screen goes away does not attack until it is released.
+     * Keep that part, or the click that closed a screen would hit the world
+     * behind it.
+     */
+    public static void noteGrabRefused() {
+        try {
+            Object mc = ReflectionHelper.getMinecraftInstance();
+            if (mc == null) return;
+            Field f = missTimeField;
+            if (f == null) {
+                for (Field cand : ReflectionCache.getAllFields(mc.getClass())) {
+                    String n = cand.getName();
+                    if (cand.getType() != int.class || Modifier.isStatic(cand.getModifiers())) continue;
+                    if (n.equals("missTime") || n.equals("attackCooldown") || n.equals("field_1771")) {
+                        cand.setAccessible(true);
+                        f = cand;
+                        missTimeField = cand;
+                        ReflectionHelper.dbg("noteGrabRefused: attack delay is " + n);
+                        break;
+                    }
+                }
+                if (f == null && !missTimeReported) {
+                    missTimeReported = true;
+                    ReflectionHelper.dbg("noteGrabRefused: no attack-delay field on " + mc.getClass().getName());
+                }
+            }
+            if (f != null) f.setInt(mc, 10000);
+        } catch (Throwable e) {
+            // Runs inside a mixin handler: nothing may reach vanilla from here.
+            ReflectionHelper.dbg("noteGrabRefused: " + e);
+        }
+    }
 
     public static void tickMcpControlMode(Object mc) {
         // Latches once the era entry's client-tick handler has actually run,

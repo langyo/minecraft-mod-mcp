@@ -295,6 +295,9 @@ public final class ReflectionHelper {
         ControlModeHelper.tickMcpControlMode(mc);
     }
 
+    /** The era mixins call this after refusing vanilla's cursor grab in control mode. */
+    public static void noteGrabRefused() { ControlModeHelper.noteGrabRefused(); }
+
     public static void setVideoCaptureActive(boolean v) { ScreenshotHelper.setVideoCaptureActive(v); }
     public static boolean isVideoCaptureActive() { return ScreenshotHelper.isVideoCaptureActive(); }
 
