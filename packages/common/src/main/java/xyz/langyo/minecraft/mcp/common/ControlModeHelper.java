@@ -228,9 +228,10 @@ public final class ControlModeHelper {
     /**
      * Called by the era mixins after they cancelled vanilla's cursor grab in
      * control mode. The grab also armed vanilla's post-grab attack delay
-     * (missTime, attackCooldown up to 1.21.11), which is what keeps the click
-     * that closed a screen from reaching the world. Keep that part: while the
-     * agent is in control a click on the game window must not attack or use.
+     * (missTime, attackCooldown up to 1.21.11): a left button that is still
+     * held when the screen goes away does not attack until it is released.
+     * Keep that part, or the click that closed a screen would hit the world
+     * behind it.
      */
     public static void noteGrabRefused() {
         try {
