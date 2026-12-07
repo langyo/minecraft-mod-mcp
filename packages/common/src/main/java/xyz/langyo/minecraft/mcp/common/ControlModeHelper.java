@@ -256,8 +256,9 @@ public final class ControlModeHelper {
                 }
             }
             if (f != null) f.setInt(mc, 10000);
-        } catch (Exception e) {
-            ReflectionHelper.dbg("noteGrabRefused: " + e.getMessage());
+        } catch (Throwable e) {
+            // Runs inside a mixin handler: nothing may reach vanilla from here.
+            ReflectionHelper.dbg("noteGrabRefused: " + e);
         }
     }
 

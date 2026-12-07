@@ -1,6 +1,7 @@
 package xyz.langyo.minecraft.mcp.common;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -515,21 +516,43 @@ public final class ReflectionCache {
 
     /** Replaces the open screen; returns how ("setScreen", "gui.setScreen", ...) or null when there is no such method. */
     static String setScreen(Object mc, Object screen, String... names) {
+        return setScreenDetail(mc, screen, names).via;
+    }
+
+    /** Outcome of a screen replacement: how it was done, or why it was not. */
+    static final class ScreenSet {
+        /** "setScreen", "gui.setScreen", ...; null when the screen was not replaced. */
+        final String via;
+        /** True when the runtime has a screen setter, even if the call failed. */
+        final boolean found;
+        /** Null on success, otherwise what went wrong, for the tool result. */
+        final String error;
+
+        ScreenSet(String via, boolean found, String error) {
+            this.via = via;
+            this.found = found;
+            this.error = error;
+        }
+    }
+
+    static ScreenSet setScreenDetail(Object mc, Object screen, String... names) {
         if (names.length == 0) names = SCREEN_SETTER_NAMES;
         Object holder = getScreenHolder(mc);
         Method m = findScreenSetter(holder.getClass(), names);
+        String owner = holder.getClass().getSimpleName();
         if (m == null) {
             ReflectionHelper.dbg("setScreen: no screen setter on " + holder.getClass().getName()
                     + " (holder=" + (holder == mc ? "mc" : "gui") + ")");
-            return null;
+            return new ScreenSet(null, false, "no screen setter on " + owner);
         }
         try {
             m.invoke(holder, screen);
-            return holder == mc ? m.getName() : "gui." + m.getName();
+            return new ScreenSet(holder == mc ? m.getName() : "gui." + m.getName(), true, null);
         } catch (Exception e) {
             ReflectionHelper.dbg("setScreen failed via " + holder.getClass().getName() + "." + m.getName()
                     + ": " + e);
-            return null;
+            Throwable cause = e instanceof InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+            return new ScreenSet(null, true, owner + "." + m.getName() + " failed: " + cause);
         }
     }
 
@@ -566,17 +589,21 @@ public final class ReflectionCache {
         return null;
     }
 
+    /** The first of the names the class declares wins, as the tools' own lookups used to do. */
     private static Method findScreenSetter(Class<?> clazz, String... names) {
         String key = clazz.getName() + "/" + String.join(",", names);
         Method m = discoveredMethods.get(key);
         if (m != null) return m;
         if (noScreenSetter.contains(key)) return null;
-        for (Method cand : getAllMethods(clazz)) {
-            if (cand.getParameterCount() == 1 && !Modifier.isStatic(cand.getModifiers())
-                    && Arrays.asList(names).contains(cand.getName())) {
-                cand.setAccessible(true);
-                discoveredMethods.put(key, cand);
-                return cand;
+        List<Method> all = getAllMethods(clazz);
+        for (String name : names) {
+            for (Method cand : all) {
+                if (cand.getParameterCount() == 1 && !Modifier.isStatic(cand.getModifiers())
+                        && cand.getName().equals(name)) {
+                    cand.setAccessible(true);
+                    discoveredMethods.put(key, cand);
+                    return cand;
+                }
             }
         }
         noScreenSetter.add(key);

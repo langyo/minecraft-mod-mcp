@@ -1219,10 +1219,11 @@ public final class PlayerWorldHelper {
                 try { chatScreen = chatScreenClass.getConstructor().newInstance(); } catch (Exception ignored) {}
             }
             if (chatScreen == null) return "{\"error\":\"ChatScreen instantiation failed\"}";
-            if (ReflectionCache.setScreen(mc, chatScreen) != null) {
+            ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, chatScreen);
+            if (set.via != null) {
                 return "{\"chat_opened\":true,\"screen\":\"" + chatScreenClass.getSimpleName() + "\"}";
             }
-            return "{\"error\":\"setScreen method not found\"}";
+            return "{\"error\":\"" + set.error + "\"}";
         } catch (Exception e) {
             return "{\"error\":\"" + e.getMessage() + "\"}";
         }
@@ -1255,8 +1256,12 @@ public final class PlayerWorldHelper {
                 if (keyPressedWorked) break;
             }
             if (!keyPressedWorked) {
-                String via = ReflectionCache.setScreen(mc, null, "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen");
-                if (via != null) return "{\"screen_closed\":true,\"method\":\"" + via + "(null)\",\"was\":\"" + sn + "\"}";
+                ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, null,
+                        "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen");
+                if (set.via != null) return "{\"screen_closed\":true,\"method\":\"" + set.via + "(null)\",\"was\":\"" + sn + "\"}";
+                // A runtime that failed the call must not be told the screen is gone; one
+                // without any screen setter keeps the answer it always gave.
+                if (set.found) return "{\"error\":\"" + set.error + "\",\"was\":\"" + sn + "\"}";
             }
             return "{\"screen_closed\":true,\"method\":\"keyPressed(ESCAPE)\",\"was\":\"" + sn + "\"}";
         } catch (Exception e) {
@@ -1461,8 +1466,9 @@ public final class PlayerWorldHelper {
                     catch (Exception ignored2) {}
                 }
                 if (screen != null) {
-                    String via = ReflectionCache.setScreen(mc, screen);
-                    if (via != null) return "{\"paused\":true,\"method\":\"" + via + "(" + screenClass.getSimpleName() + ")\"}";
+                    ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, screen);
+                    if (set.via != null) return "{\"paused\":true,\"method\":\"" + set.via + "(" + screenClass.getSimpleName() + ")\"}";
+                    if (set.found) return "{\"error\":\"" + set.error + "\"}";
                 }
             }
             return "{\"error\":\"no pause method found\"}";
