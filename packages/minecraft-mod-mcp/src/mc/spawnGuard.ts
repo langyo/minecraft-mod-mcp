@@ -22,7 +22,7 @@ export function assertAllowedProgram(p: string, allowed: readonly string[]): voi
  * Start a detached process and answer once the operating system has started
  * it. spawn() returns before that is known: for a program that is not there
  * the ChildProcess never gets a pid, and the reason comes in an error event
- * afterwards. A caller that reads child.pid right after spawn() so reports a
+ * afterwards. A caller that reads child.pid right after spawn() reports a
  * launch that did not happen. The promise rejects with that reason instead.
  */
 export function spawnDetached(

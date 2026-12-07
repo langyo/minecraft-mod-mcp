@@ -309,11 +309,13 @@ export function jdkHome(javaVersion: number): string | null {
       // below it (eclipse_foundation-16-amd64-windows/jdk-16.0.2+7).
       const dir = join(jdksDir, entry.name);
       if (javaExecIn(dir)) return dir;
-      for (const inner of readdirSync(dir, { withFileTypes: true })) {
-        if (!inner.isDirectory()) continue;
-        const home = join(dir, inner.name);
-        if (javaExecIn(home)) return home;
-      }
+      try {
+        for (const inner of readdirSync(dir, { withFileTypes: true })) {
+          if (!inner.isDirectory()) continue;
+          const home = join(dir, inner.name);
+          if (javaExecIn(home)) return home;
+        }
+      } catch {}
     }
   } catch {}
 

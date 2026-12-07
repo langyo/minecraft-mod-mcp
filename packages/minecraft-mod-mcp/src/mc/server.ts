@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, copyFileSync, readdirSync, symlinkSync, statSync, rmSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, copyFileSync, readdirSync, symlinkSync, statSync, rmSync, realpathSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { execSync, execFileSync } from "node:child_process";
@@ -673,6 +673,9 @@ export async function launchServer(
     });
   } catch (err) {
     throw new Error(`Could not start the server: ${(err as Error).message}`);
+  } finally {
+    // Close the parent's copy of the log; the detached child keeps its own.
+    try { closeSync(logFd); } catch {}
   }
   child.unref();
 
