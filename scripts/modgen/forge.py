@@ -105,6 +105,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     compile("org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}") {{ exclude group: "org.slf4j" }}
@@ -175,6 +176,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
@@ -235,6 +237,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
@@ -292,6 +295,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
@@ -356,6 +360,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "net.minecraftforge:forge:{forge_ver}"
@@ -423,6 +428,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     implementation minecraft.dependency('net.minecraftforge:forge:{forge_ver}')

@@ -108,6 +108,10 @@ public class ModDevMcpMod implements ClientModInitializer {
             }
             if (mc.level != null && mc.gui.screen() != null) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleTransferOverlayClick((int) mx, (int) my, mc);
+                if ("transfer_to_mcp".equals(r)
+                        && mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                    mc.gui.setScreen(null);
+                }
                 return "transfer_to_mcp".equals(r);
             }
         } catch (Exception ignored) {}

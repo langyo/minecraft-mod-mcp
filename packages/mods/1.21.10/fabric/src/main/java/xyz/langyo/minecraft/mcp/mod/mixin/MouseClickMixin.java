@@ -12,7 +12,7 @@ import xyz.langyo.minecraft.mcp.mod.ModDevMcpMod;
 @Mixin(Mouse.class)
 public abstract class MouseClickMixin {
 
-    @Inject(method = "onMouseButton", at = @At("HEAD"))
+    @Inject(method = "onMouseButton", at = @At("HEAD"), cancellable = true)
     private void onMouseButton(long window, MouseInput input, int action, CallbackInfo ci) {
         try {
             if (action != GLFW.GLFW_PRESS && action != GLFW.GLFW_RELEASE) return;
@@ -26,6 +26,7 @@ public abstract class MouseClickMixin {
             double my = mc.mouse.getY() * mc.getWindow().getScaledHeight() / (double) mc.getWindow().getHeight();
             if (action == GLFW.GLFW_PRESS) {
                 if (mod.onMouseClicked(mx, my, input.button())) {
+                    ci.cancel();
                     mc.setScreen(mc.currentScreen);
                 }
             }

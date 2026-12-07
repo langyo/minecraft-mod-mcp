@@ -121,6 +121,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "com.mojang:minecraft:{mc}"
@@ -146,6 +147,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "com.mojang:minecraft:{mc}"

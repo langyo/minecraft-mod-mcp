@@ -15,7 +15,7 @@ public abstract class MouseClickMixin {
     private static final int GLFW_RELEASE = 0;
     private static final int GLFW_PRESS = 1;
 
-    @Inject(method = "onButton", at = @At("HEAD"))
+    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void onButton(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
         try {
             if (action != GLFW_PRESS && action != GLFW_RELEASE) return;
@@ -30,6 +30,7 @@ public abstract class MouseClickMixin {
             double my = self.getScaledYPos(mc.getWindow());
             if (action == GLFW_PRESS) {
                 if (mod.onMouseClicked(mx, my, info.button())) {
+                    ci.cancel();
                     mc.gui.setScreen(mc.gui.screen());
                 }
             }

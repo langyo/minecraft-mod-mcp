@@ -963,7 +963,8 @@ public class ModDevMcpMod {
 # Every era declares the full callback surface (all historical mixin shapes
 # coexist via overloads), while only the era's drawing core differs:
 #   gl14  — 1.14.x fixed-function GL11 quads
-#   ms    — 1.15-1.19.4 DrawableHelper.fill(MatrixStack, ...) (static)
+#   ms15  — 1.15.x DrawableHelper.fill(Matrix4f, ...)
+#   ms    — 1.16-1.19.4 DrawableHelper.fill(MatrixStack, ...) (static)
 #   dc    — 1.20-1.21.x + 26.1 DrawContext.fill(...)
 #   ggx   — 26.2 GuiGraphicsExtractor (official names, unobfuscated era)
 
@@ -1016,6 +1017,8 @@ def _fabric_renderer_java(mc, core):
         };
     }"""
     if core == "ms15":
+        # 1.15 fill takes the matrix itself; yarn names the entry's matrix
+        # accessor getModel (getPositionMatrix from 1.16 on).
         return """    private McpRenderer makeRenderer(Object ctx) {
         final net.minecraft.client.util.math.MatrixStack stack =
                 (ctx instanceof net.minecraft.client.util.math.MatrixStack)
@@ -1024,7 +1027,7 @@ def _fabric_renderer_java(mc, core):
         return new McpRenderer() {
             @Override public void fill(int x1, int y1, int x2, int y2, int color) {
                 net.minecraft.client.gui.DrawableHelper.fill(
-                        stack.peek().getPositionMatrix(), x1, y1, x2, y2, color);
+                        stack.peek().getModel(), x1, y1, x2, y2, color);
             }
             @Override public int drawString(Object font, String text, int x, int y, int color, boolean shadow) { return 0; }
             @Override public int getStringWidth(Object font, String text) { return 0; }
@@ -1067,10 +1070,6 @@ def fabric_mod(mc):
     official = k >= (26, 2, 0)
     renderer = _fabric_renderer_java(mc, core)
 
-    # 1.15.x yarn is not verified yet (the mapped Window / Mouse accessors
-    # differ from 1.14.x) — its hooks stay no-ops. 1.14.x is wired below.
-    overlay_enabled = k > (1, 15, 99) or (1, 13, 99) < k < (1, 15, 0)
-
     mc_inst = "net.minecraft.client.Minecraft.getInstance()" if official \
         else "net.minecraft.client.MinecraftClient.getInstance()"
     # MC 26.2 renamed the accessors this block needs (official mappings):
@@ -1085,8 +1084,7 @@ def fabric_mod(mc):
         screen_field = "mc.gui.screen()"
     elif k <= (1, 14, 99):
         # 1.14.x yarn has no MinecraftClient.getWindow(): the window is the
-        # public field, and Mouse.getX()/getY() are window pixels, scaled here
-        # the way Mouse.onMouseButton scales them.
+        # public field.
         mouse_x = "mc.mouse.getX() * mc.window.getScaledWidth() / mc.window.getWidth()"
         mouse_y = "mc.mouse.getY() * mc.window.getScaledHeight() / mc.window.getHeight()"
         scaled_w = "mc.window.getScaledWidth()"
@@ -1094,8 +1092,10 @@ def fabric_mod(mc):
         world_field = "mc.world"
         screen_field = "mc.currentScreen"
     else:
-        mouse_x = "mc.mouse.getX()"
-        mouse_y = "mc.mouse.getY()"
+        # yarn's Mouse.getX()/getY() are window pixels on every era up to
+        # 1.21.x: scale them the way the era's click mixin does.
+        mouse_x = "mc.mouse.getX() * mc.getWindow().getScaledWidth() / (double) mc.getWindow().getWidth()"
+        mouse_y = "mc.mouse.getY() * mc.getWindow().getScaledHeight() / (double) mc.getWindow().getHeight()"
         scaled_w = "mc.getWindow().getScaledWidth()"
         scaled_h = "mc.getWindow().getScaledHeight()"
         world_field = "mc.world"
@@ -1106,21 +1106,31 @@ def fabric_mod(mc):
     ctx_guard = "screen == null" if core in ("gl14", "ms15") else "ctx == null || screen == null"
 
     # The common transfer helper closes the pause menu only through the
-    # displayGuiScreen / setScreen / func_147108_a names, none of which exists
-    # on production Fabric (intermediary names); on 1.14.x the bridge cannot
-    # find a screen reflectively to close it later either, so the entry closes
-    # the menu it was clicked on itself.
-    close_pause = ""
-    if overlay_enabled and k <= (1, 14, 99):
-        # yarn names the pause menu PauseScreen in 1.14.2 and GameMenuScreen
-        # from 1.14.3 on (the same class each version's mixin cancels).
-        pause_screen = ("net.minecraft.client.gui.screen.PauseScreen" if k <= (1, 14, 2)
-                        else "net.minecraft.client.gui.screen.GameMenuScreen")
-        close_pause = """                if ("transfer_to_mcp".equals(r)
-                        && mc.currentScreen instanceof PAUSE_SCREEN) {
-                    mc.openScreen(null);
+    # displayGuiScreen / setScreen / func_147108_a names. Before 26.2 production
+    # Fabric runs intermediary names, where none of them resolves and the bridge
+    # cannot find a screen reflectively to close later, so the entry closes the
+    # menu it was clicked on itself, on every era. yarn names the pause menu
+    # PauseScreen in 1.14.2 and GameMenuScreen from 1.14.3 to 1.21.x (the class
+    # each version's mixin cancels); 26.2+ runs official names.
+    if k <= (1, 14, 2):
+        pause_screen = "net.minecraft.client.gui.screen.PauseScreen"
+    elif official:
+        pause_screen = "net.minecraft.client.gui.screens.PauseScreen"
+    else:
+        pause_screen = "net.minecraft.client.gui.screen.GameMenuScreen"
+    # MinecraftClient.openScreen(Screen) is setScreen(Screen) from 1.17 on, and
+    # 26.2 moved it from Minecraft to Minecraft.gui.
+    if official:
+        close_call = "mc.gui.setScreen(null)"
+    elif k >= (1, 17, 0):
+        close_call = "mc.setScreen(null)"
+    else:
+        close_call = "mc.openScreen(null)"
+    close_pause = """                if ("transfer_to_mcp".equals(r)
+                        && SCREEN_FIELD instanceof PAUSE_SCREEN) {
+                    CLOSE_CALL;
                 }
-""".replace("PAUSE_SCREEN", pause_screen)
+""".replace("PAUSE_SCREEN", pause_screen).replace("CLOSE_CALL", close_call)
 
     overlay = """
     // ===== top-right overlay (resume / transfer buttons) =====
@@ -1185,28 +1195,7 @@ CLOSE_PAUSE                return "transfer_to_mcp".equals(r);
    .replace("SCALED_W", scaled_w).replace("SCALED_H", scaled_h) \
    .replace("WORLD_FIELD", world_field).replace("SCREEN_FIELD", screen_field)
 
-    if not overlay_enabled:
-        # 1.15.x era: overlay accessors not verified yet — hooks stay as
-        # compilable no-ops.
-        overlay = ""
-        hooks = """
-    // ---- render hooks called by the version mixins / events (no-ops on this era) ----
-    public void onInGameHudRender(Object ctx, float tickDelta) {}
-
-    public void onScreenRender(Object ctx, Object screen, int mouseX, int mouseY, float tickDelta) {}
-
-    public void onScreenRender(Object screen, int mouseX, int mouseY, float tickDelta) {}
-
-    public boolean onMouseButtonEvent(Object mc, double mx, double my, int button) {
-        return false;
-    }
-
-    public boolean onMouseClicked(double mx, double my, int button) {
-        return false;
-    }
-"""
-    else:
-        hooks = """
+    hooks = """
     // ---- render hooks called by the version mixins / events ----
     public void onInGameHudRender(Object ctx, float tickDelta) {
         renderHudOverlay(ctx);

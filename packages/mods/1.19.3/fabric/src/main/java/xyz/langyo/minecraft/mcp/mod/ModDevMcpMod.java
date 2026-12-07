@@ -66,8 +66,8 @@ public class ModDevMcpMod implements ClientModInitializer {
 
     private static double[] scaledMouse(Object mcObj) {
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-        double mx = mc.mouse.getX();
-        double my = mc.mouse.getY();
+        double mx = mc.mouse.getX() * mc.getWindow().getScaledWidth() / (double) mc.getWindow().getWidth();
+        double my = mc.mouse.getY() * mc.getWindow().getScaledHeight() / (double) mc.getWindow().getHeight();
         int w = mc.getWindow().getScaledWidth();
         int h = mc.getWindow().getScaledHeight();
         return new double[]{mx, my, w, h};
@@ -110,6 +110,10 @@ public class ModDevMcpMod implements ClientModInitializer {
             }
             if (mc.world != null && mc.currentScreen != null) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleTransferOverlayClick((int) mx, (int) my, mc);
+                if ("transfer_to_mcp".equals(r)
+                        && mc.currentScreen instanceof net.minecraft.client.gui.screen.GameMenuScreen) {
+                    mc.setScreen(null);
+                }
                 return "transfer_to_mcp".equals(r);
             }
         } catch (Exception ignored) {}
