@@ -101,7 +101,7 @@ public class ModDevMcpMod {
 
     // The resume click is taken from the input event instead of being polled
     // from the GLFW button state: 26.3 reads its input through SDL, so there
-    // is nothing to poll there, and one path serves every 1.21.5+ build.
+    // is nothing to poll there, and one path serves every 1.20.6+ build.
     private boolean hudClick() {
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();

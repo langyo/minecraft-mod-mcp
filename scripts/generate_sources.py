@@ -207,7 +207,7 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         hud_click_code = """
     // The resume click is taken from the input event instead of being polled
     // from the GLFW button state: 26.3 reads its input through SDL, so there
-    // is nothing to poll there, and one path serves every 1.21.5+ build.
+    // is nothing to poll there, and one path serves every INPUT_EVENT_SCOPE build.
     private boolean hudClick() {
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -218,7 +218,7 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         } catch (Exception ignored) {}
         return false;
     }
-"""
+""".replace("INPUT_EVENT_SCOPE", "1.21.5+" if ns == "neo" else "1.20.6+")
         event_pkg = "net.neoforged.neoforge" if ns == "neo" else "net.minecraftforge"
         if bus == "static":
             input_sub = """
