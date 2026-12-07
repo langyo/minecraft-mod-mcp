@@ -214,7 +214,7 @@ Para que un modelo de visión lea la pantalla, llama a `screenshot_to_file` y pa
 |---------|---------------|
 | `Mod not connected` | No hay ningún juego con el mod en ejecución, o todavía se está cargando. Espera y vuelve a llamar a `ping` — o `launch_minecraft`. |
 | El host informa de que el servidor no pudo iniciarse | Falta `npx` (instala Node.js 20 o más nuevo), o la primera ejecución aún está descargando el paquete. Ejecuta `npx -y minecraft-mod-mcp --help` en una terminal para ver el error real. |
-| `enter_control_mode` es rechazado | El juego no fue iniciado por el puente. Pide al usuario que pulse `Esc` y haga clic en el botón MCP de la esquina superior derecha, o relánzalo mediante `launch_minecraft`. Muchas compilaciones no tienen ese botón: todas las de Forge desde 1.21, las de NeoForge desde 1.21.11, Forge 1.13.2–1.16.5 y 1.20.6. Ahí solo sirve relanzar. |
+| `enter_control_mode` es rechazado | El juego no fue iniciado por el puente. Pide al usuario que pulse `Esc` y haga clic en el botón MCP de la esquina superior derecha, o relánzalo mediante `launch_minecraft`. Muchas compilaciones no tienen ese botón: todas las de Forge desde 1.21, Forge 1.13.2–1.16.5 y 1.20.6. Ahí solo sirve relanzar. |
 | Se está controlando el juego equivocado | Hay varias instancias en ejecución. Cierra las sobrantes, o dale al juego deseado el puerto más alto con `MC_MCP_PORT` o `-Dmcp.port` (el puente prefiere un juego que él mismo lanzó). |
 | El cliente no arranca en Linux | No hay pantalla. Consulta la sección Linux sin entorno gráfico. |
 | El puerto 9876 está ocupado | Nada que arreglar: el mod baja al 9875, 9874, … 9000 y el puente recorre todo el rango. |

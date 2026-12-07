@@ -79,6 +79,17 @@ def _overlay_renderer_java(draw):
             @Override public int getStringWidth(Object font, String text) { return 0; }
         };
     }"""
+    if draw == "ggx":
+        # 26.x hands its draw context over as GuiGraphicsExtractor.
+        return """    private static McpRenderer makeRenderer(final Object graphics) {
+        return new McpRenderer() {
+            @Override public void fill(int x1, int y1, int x2, int y2, int color) {
+                ((net.minecraft.client.gui.GuiGraphicsExtractor) graphics).fill(x1, y1, x2, y2, color);
+            }
+            @Override public int drawString(Object font, String text, int x, int y, int color, boolean shadow) { return 0; }
+            @Override public int getStringWidth(Object font, String text) { return 0; }
+        };
+    }"""
     # "gg": GuiGraphics carries fill(int x1,y1,x2,y2,color)
     return """    private static McpRenderer makeRenderer(final Object graphics) {
         return new McpRenderer() {
@@ -91,7 +102,8 @@ def _overlay_renderer_java(draw):
     }"""
 
 
-def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMatrixStack"):
+def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMatrixStack",
+                        mouse="glfw", hud_click="poll", screen_expr="mc.screen", close_pause=""):
     """Build the overlay block for forge/neoforge 1.13+.
 
     ns:        "mf" (net.minecraftforge) or "neo" (net.neoforged.neoforge)
@@ -101,22 +113,48 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
                | "guiscreen" legacy GuiScreenEvent names
     tick:      "forge_tick" TickEvent.ClientTickEvent | "neo_post" ClientTickEvent.Post
     draw:      "gl" | "ms" (GuiComponent.fill + PoseStack) | "gg" (GuiGraphics.fill)
+               | "gge" / "ggx": draw into the context the event hands over
+               (GuiGraphics on NeoForge 1.21.11, GuiGraphicsExtractor on 26.x)
     take_over: add the PauseScreen button via ScreenEvent.Init.Post
+    mouse:     "glfw" (cursor query through GLFW) | "handler" (the mouse
+               handler's scaled position)
+    hud_click: "poll" (GLFW button state, once per HUD frame) | "input_event"
+               (InputEvent.MouseButton.Pre on the loader's own event class)
+    screen_expr: the open screen (mc.screen, or mc.gui.screen() from 26.2)
+    close_pause: statements that close the pause menu after a transfer click,
+                 carrying their own indentation and a trailing newline; they
+                 land right before the return of the transfer branch. Empty
+                 leaves the template untouched.
     """
     subscribe = ("net.minecraftforge.eventbus.api.SubscribeEvent" if ns == "mf"
                  else "net.neoforged.bus.api.SubscribeEvent")
 
-    if draw == "gg":
+    flush_comment = ("            // The GuiGraphics handed to ScreenEvent.Render may not be flushed\n"
+                     "            // into the final frame on some NeoForge builds — gg eras draw with\n"
+                     "            // their own graphics over the shared buffer source and flush\n"
+                     "            // explicitly; ms eras draw immediately via a fresh PoseStack.\n")
+
+    if draw in ("gge", "ggx"):
+        # The event hands over the frame's own draw context and vanilla
+        # submits it afterwards: no second graphics, nothing to flush.
+        draw_pre = ""
+        draw_ctx = "graphics"
+        draw_post = ""
+        draw_comment = ("            // The event hands over the frame's own draw context and vanilla\n"
+                        "            // submits it afterwards: no second graphics, nothing to flush.\n")
+    elif draw == "gg":
         draw_pre = ("            net.minecraft.client.gui.GuiGraphics g = "
                     "new net.minecraft.client.gui.GuiGraphics(\n"
                     "                    mc, mc.renderBuffers().bufferSource());\n")
         draw_ctx = "g"
         draw_post = "            g.flush();\n"
+        draw_comment = flush_comment
     else:
         draw_pre = ("            com.mojang.blaze3d.vertex.PoseStack g = "
                     "new com.mojang.blaze3d.vertex.PoseStack();\n")
         draw_ctx = "g"
         draw_post = ""
+        draw_comment = flush_comment
 
     if draw == "gl":
         renderer = _overlay_renderer_java("gl")
@@ -128,11 +166,70 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         render_ctx = "makeRenderer(stack)"
         hud_arg = "Object stack"
         screen_arg = "makeRenderer(event.%s())" % ("getMatrixStack" if hud == "rgo" else "getPoseStack")
+    elif draw in ("gge", "ggx"):
+        renderer = _overlay_renderer_java("ggx" if draw == "ggx" else "gg")
+        render_ctx = "makeRenderer(graphics)"
+        hud_arg = "Object graphics"
+        screen_arg = "event.getGuiGraphics()"
     else:
         renderer = _overlay_renderer_java("gg")
         render_ctx = "makeRenderer(graphics)"
         hud_arg = "Object graphics"
         screen_arg = "makeRenderer(event.getGuiGraphics())"
+
+    if mouse == "handler":
+        mouse_code = """    private static int[] scaledMouse(net.minecraft.client.Minecraft mc) {
+        return new int[]{(int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+                (int) mc.mouseHandler.getScaledYPos(mc.getWindow())};
+    }"""
+    else:
+        mouse_code = """    private static int[] scaledMouse(net.minecraft.client.Minecraft mc) {
+        long win = mc.getWindow().getWindow();
+        double[] px = new double[1], py = new double[1];
+        org.lwjgl.glfw.GLFW.glfwGetCursorPos(win, px, py);
+        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        int mx = (int) (px[0] * w / (double) mc.getWindow().getWidth());
+        int my = (int) (py[0] * h / (double) mc.getWindow().getHeight());
+        return new int[]{mx, my};
+    }"""
+
+    if hud_click == "input_event":
+        poll_state = ""
+        hud_poll = ""
+        hud_click_code = """
+    // The resume click is taken from the input event instead of being polled
+    // from the GLFW button state: 26.3 reads its input through SDL, so there
+    // is nothing to poll there, and one path serves every 1.21.5+ build.
+    private boolean hudClick() {
+        try {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (SCREEN_EXPR != null || !xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) return false;
+            int[] m = scaledMouse(mc);
+            String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick(m[0], m[1], mc);
+            return "resume_manual".equals(r) || "system_menu".equals(r);
+        } catch (Exception ignored) {}
+        return false;
+    }
+"""
+        input_sub = """
+    @SUBSCRIBE
+    public void onInputMouseButton(EVENT_PKG.client.event.InputEvent.MouseButton.Pre event) {
+        if (event.getButton() == 0 && event.getAction() == 1 && hudClick()) {
+            event.setCanceled(true);
+        }
+    }
+""".replace("SUBSCRIBE", subscribe).replace("EVENT_PKG", "net.neoforged.neoforge" if ns == "neo" else "net.minecraftforge")
+    else:
+        poll_state = "    private static boolean prevLeftDown = false;\n"
+        hud_poll = """            long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
+            boolean left = org.lwjgl.glfw.GLFW.glfwGetMouseButton(win, 0) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            if (left && !prevLeftDown) {
+                xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick(m[0], m[1], mc);
+            }
+            prevLeftDown = left;
+"""
+        hud_click_code = ""
+        input_sub = ""
 
     if tick == "neo_tick":
         tick_code = """    @SUBSCRIBE
@@ -199,19 +296,10 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
 
     core = """
     // ===== top-right overlay (resume / transfer buttons) =====
-    private static boolean prevLeftDown = false;
-
+POLL_STATE
     RENDERER
 
-    private static int[] scaledMouse(net.minecraft.client.Minecraft mc) {
-        long win = mc.getWindow().getWindow();
-        double[] px = new double[1], py = new double[1];
-        org.lwjgl.glfw.GLFW.glfwGetCursorPos(win, px, py);
-        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-        int mx = (int) (px[0] * w / (double) mc.getWindow().getWidth());
-        int my = (int) (py[0] * h / (double) mc.getWindow().getHeight());
-        return new int[]{mx, my};
-    }
+MOUSE_CODE
 
     private void tickOverlay() {
         try {
@@ -225,15 +313,9 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         try {
             if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc.screen != null || !xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) return;
+            if (SCREEN_EXPR != null || !xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) return;
             int[] m = scaledMouse(mc);
-            long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean left = org.lwjgl.glfw.GLFW.glfwGetMouseButton(win, 0) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-            if (left && !prevLeftDown) {
-                xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick(m[0], m[1], mc);
-            }
-            prevLeftDown = left;
-            if (!xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) {
+HUD_POLL            if (!xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) {
                 xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderResumeButton(
                         RENDER_ARG, null, "",
                         mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), m[0], m[1]);
@@ -245,11 +327,7 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         try {
             if (screen == null || xyz.langyo.minecraft.mcp.common.ReflectionHelper.isScreenshotInProgress()) return;
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            // The GuiGraphics handed to ScreenEvent.Render may not be flushed
-            // into the final frame on some NeoForge builds — gg eras draw with
-            // their own graphics over the shared buffer source and flush
-            // explicitly; ms eras draw immediately via a fresh PoseStack.
-            DRAW_PRE
+DRAW_COMMENT            DRAW_PRE
             if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) {
                 xyz.langyo.minecraft.mcp.common.McpOverlayLogic.renderResumeButton(
                         makeRenderer(DRAW_CTX), null, "", screen.width, screen.height, mx, my);
@@ -268,14 +346,25 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick(mx, my, mc);
                 return !"blocked".equals(r) && !"cooldown".equals(r) && !"not_in_control_mode".equals(r);
             }
-            if (mc.level != null && mc.screen != null) {
+            if (mc.level != null && SCREEN_EXPR != null) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleTransferOverlayClick(mx, my, mc);
-                return "transfer_to_mcp".equals(r);
+CLOSE_PAUSE                return "transfer_to_mcp".equals(r);
             }
         } catch (Exception ignored) {}
         return false;
     }
-""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).replace("RENDER_ARG", render_ctx).replace("DRAW_PRE", draw_pre).replace("DRAW_CTX", draw_ctx).replace("DRAW_POST", draw_post)
+HUD_CLICK_CODE""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).replace("RENDER_ARG", render_ctx) \
+   .replace("DRAW_COMMENT", draw_comment).replace("DRAW_PRE", draw_pre).replace("DRAW_CTX", draw_ctx).replace("DRAW_POST", draw_post) \
+   .replace("POLL_STATE", poll_state).replace("MOUSE_CODE", mouse_code).replace("HUD_POLL", hud_poll) \
+   .replace("HUD_CLICK_CODE", hud_click_code).replace("SCREEN_EXPR", screen_expr) \
+   .replace("CLOSE_PAUSE", close_pause)
+    # HUD_CLICK_CODE must be substituted before SCREEN_EXPR: the hudClick()
+    # body it pastes in carries SCREEN_EXPR tokens of its own.
+    if draw in ("gge", "ggx"):
+        # DRAW_PRE and DRAW_POST are empty here: drop the lines that held
+        # nothing but the indentation in front of those placeholders.
+        core = "".join(line for line in core.splitlines(keepends=True)
+                       if line.strip() or line == "\n")
 
     hud_cls = ("net.minecraftforge" if ns == "mf" else "net.neoforged.neoforge") + ".client.event."
     if hud == "gui_overlay":
@@ -298,7 +387,7 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         renderHudOverlay(event.getGuiGraphics());
     }""".replace("SUBSCRIBE", subscribe).replace("EV_CLS", ev_cls)
 
-    subscribers = hud_sub + "\n" + screen_block + "\n" + tick_code
+    subscribers = hud_sub + "\n" + screen_block + "\n" + tick_code + input_sub
 
     game_bus = ("net.minecraftforge.common.MinecraftForge.EVENT_BUS"
                 if ns == "mf" else "net.neoforged.neoforge.common.NeoForge.EVENT_BUS")
@@ -417,8 +506,9 @@ public class ModDevMcpMod {
 
     @SubscribeEvent
     public void onGuiInitPre(GuiScreenEvent.InitGuiEvent.Pre event) {
-        if (ReflectionHelper.isMcpControlMode() && isPauseMenu(event.__EVGUI__)) {
+        if (ReflectionHelper.isMcpControlMode() && McpConfig.isPauseMenuSuppressionEnabled() && isPauseMenu(event.__EVGUI__)) {
             event.setCanceled(true);
+            ReflectionHelper.notePauseMenuSuppressed();
             try { Minecraft.getMinecraft().currentScreen = null; } catch (Exception ignored) {}
         }
     }
@@ -499,6 +589,8 @@ public class ModDevMcpMod {
                     }
                     prevMouseButton0 = mouse0;
                     McpOverlayLogic.renderResumeButton(wrapRenderer(mc), mc.__FONT__, net.minecraft.client.resources.I18n.format("mcpmod.control.resume"), w, h, mx, my);
+                    // Restore GL state: leaving GL_SCISSOR_TEST enabled leaks into the rest of the frame (issue #76 B8)
+                    GL11.glDisable(GL11.GL_SCISSOR_TEST);
                 }
             }
         } catch (Exception ignored) {}
@@ -531,6 +623,7 @@ public class ModDevMcpMod {
                 GL11.glScissor(0, 0, mc.displayWidth, mc.displayHeight);
                 GL11.glEnable(GL11.GL_SCISSOR_TEST);
                 McpOverlayLogic.renderTransferButton(wrapRenderer(mc), mc.__FONT__, "", w, h, mx, my);
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
             }
         } catch (Exception ignored) {}
     }
@@ -622,6 +715,29 @@ def _forge_modern_body(mc, loader):
     else:
         ns = "mf"
 
+    if nf and k >= (1, 21, 5):
+        # NeoForge 21.5+ renamed the Window accessors, 1.21.6 reworked
+        # GuiGraphics (no buffer source to flush) and 26.1 replaced it with
+        # GuiGraphicsExtractor; 26.2 moved the screen into the gui and 26.3
+        # reads input through SDL. The overlay takes the mouse from the
+        # handler and draws into the context the event hands over.
+        draw = "ggx" if k >= (26, 1, 0) else "gge"
+        screen_expr = "mc.gui.screen()" if k >= (26, 2, 0) else "mc.screen"
+        close_pause = ""
+        if k >= (26, 2, 0):
+            # The common transfer helper closes the menu through
+            # Minecraft.setScreen, which 26.2 moved to the gui.
+            close_pause = """                if ("transfer_to_mcp".equals(r)
+                        && mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                    mc.gui.setScreen(null);
+                }
+"""
+        block, register = overlay_block_forge("neo", "gui", "screen", "neo_post", draw, False,
+                                              mouse="handler",
+                                              hud_click="input_event", screen_expr=screen_expr,
+                                              close_pause=close_pause)
+        return block, register
+
     # Era selection for the HUD event + draw flavor. GuiGraphics only exists
     # from forge 1.20.1 / neoforge 1.20.4 — older eras draw with
     # GuiComponent.fill over a PoseStack taken from the event.
@@ -631,9 +747,7 @@ def _forge_modern_body(mc, loader):
         return "", ""   # MC 26.x GUI extraction API: overlay hook is a follow-up
     if not nf and k >= (1, 20, 6):
         return "", ""   # forge 1.20.6+ split its client event system: follow-up
-    if nf and k >= (1, 21, 5):
-        return "", ""   # neoforge 21.5+ renamed Window/GuiGraphics accessors: follow-up
-    elif k <= (1, 19, 99):
+    if k <= (1, 19, 99):
         # 1.17.1-1.19.4: 1.17.x is HUD-only (no ScreenEvent.Render yet);
         # 1.19.x carries the full screen hooks over a PoseStack.
         hud, draw, take_over = "gui_overlay" if k >= (1, 19, 0) else "rgo", "ms", False
