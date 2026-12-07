@@ -270,11 +270,14 @@ public class McpHttpServer {
         if (released) return;
         released = true;
         HttpServer s = server;
-        if (s != null) s.stop(0);
         ExecutorService pool = executor;
-        if (pool != null) pool.shutdownNow();
-        for (SseClient c : sseClients) c.active = false;
-        sseClients.clear();
+        try {
+            if (s != null) s.stop(0);
+        } finally {
+            if (pool != null) pool.shutdownNow();
+            for (SseClient c : sseClients) c.active = false;
+            sseClients.clear();
+        }
     }
 
     /** Called on the client tick thread by the common tick helpers; the
@@ -292,7 +295,8 @@ public class McpHttpServer {
     // the server once the client tick thread is gone and the JVM's main
     // thread has returned.
     private void startReleaseWatcher() {
-        Thread watcher = new Thread(this::releaseWhenGameEnds, "MCP-HTTP-release");
+        Thread watcher = new Thread(this::releaseWhenGameEnds,
+            "MCP-HTTP-release");
         watcher.setDaemon(true);
         watcher.start();
     }
@@ -307,7 +311,8 @@ public class McpHttpServer {
             Thread game = gameThread;
             if (game != null && !game.isAlive() && mainThreadEnded()) {
                 stop();
-                ReflectionHelper.dbg("McpHttpServer: released, the game has ended");
+                ReflectionHelper.dbg("McpHttpServer: released, "
+                    + "the game has ended");
                 return;
             }
         }
