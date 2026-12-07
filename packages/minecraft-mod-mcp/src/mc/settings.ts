@@ -265,8 +265,10 @@ export function accountUuid(a: Account): string {
 
 /**
  * The UUID a game is started with. An offline account has the offline UUID of
- * its name, whatever an older bridge stored for it: that value did not follow
- * the UUID layout, and a game up to 1.20.4 refuses to start on it.
+ * its name, whatever an older bridge stored for it. That stored value was
+ * never the UUID a game derives from the name, and it could be malformed: a
+ * 1.20.4 game refuses to start on a 37-character one. An account that played
+ * under the stored value starts with new player data after this change.
  */
 export function launchUuid(a: Account): string {
   return a.type === "offline" ? createOfflineUuid(a.username) : a.uuid;
