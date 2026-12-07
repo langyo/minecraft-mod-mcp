@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { AUTH } from "./defaults.js";
 import { assertSafeUrl } from "./urlGuard.js";
 
@@ -178,19 +179,15 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/**
+ * The UUID a game gives an offline player: the version 3 UUID of
+ * "OfflinePlayer:" and the name, which other launchers derive the same way.
+ * It does not depend on the clock, so the same name is the same player again.
+ */
 export function createOfflineUuid(username: string): string {
-  let h = 0;
-  for (let i = 0; i < username.length; i++) {
-    h = (Math.imul(31, h) + username.charCodeAt(i)) | 0;
-  }
-  const hash = h >>> 0;
-  const t = Date.now();
-  return (
-    `${hash.toString(16).padStart(8, "0")}-` +
-    `${((hash >> 16) & 0xffff).toString(16).padStart(4, "0")}-` +
-    `${((hash & 0xffff) ^ 0x4000).toString(16).padStart(4, "0")}-` +
-    `${(((t >> 16) ^ 0x8000) & 0xffff).toString(16).padStart(4, "0")}-` +
-    `${(hash ^ (t >> 32)).toString(16).padStart(8, "0")}` +
-    `${(t & 0xffff).toString(16).padStart(4, "0")}`
-  );
+  const digest = createHash("md5").update(`OfflinePlayer:${username}`, "utf8").digest();
+  digest[6] = (digest[6]! & 0x0f) | 0x30;
+  digest[8] = (digest[8]! & 0x3f) | 0x80;
+  const hex = digest.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

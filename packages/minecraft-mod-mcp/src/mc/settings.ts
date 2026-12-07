@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { isWindows } from "../runtime/detector.js";
 import { launcherDir } from "./platform.js";
 import { GAME, PATHS } from "./defaults.js";
+import { createOfflineUuid } from "./auth.js";
 
 export interface MicrosoftAccount {
   type: "microsoft";
@@ -260,6 +261,19 @@ export function removeAccount(config: LauncherConfig, uuid: string): void {
 
 export function accountUuid(a: Account): string {
   return a.uuid;
+}
+
+/**
+ * The UUID a game is started with. An offline account has the offline UUID of
+ * its name, whatever an older bridge stored for it. That stored value came
+ * from a hash of the name and the clock, not from the derivation a game uses,
+ * and it could be malformed: a 1.20.4 game refuses to start on a 37-character
+ * one. An account that played under the stored value starts with new player
+ * data in worlds that were not played under the offline UUID of its name
+ * before.
+ */
+export function launchUuid(a: Account): string {
+  return a.type === "offline" ? createOfflineUuid(a.username) : a.uuid;
 }
 
 export function accountUsername(a: Account): string {
