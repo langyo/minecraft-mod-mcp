@@ -59,6 +59,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     minecraft "{nf_group}:{nf_ver}"
@@ -109,6 +110,7 @@ repositories {{
 }}
 
 sourceSets.main.java.srcDir '../../../common/src/main/java'
+sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {{
     implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') {{ exclude group: 'org.slf4j' }}
