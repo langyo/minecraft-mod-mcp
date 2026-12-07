@@ -62,7 +62,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
     minecraft "{nf_group}:{nf_ver}"
-    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') {{ exclude group: 'org.slf4j' }}
 }}
 
 tasks.withType(JavaCompile).configureEach {{
@@ -111,7 +111,7 @@ repositories {{
 sourceSets.main.java.srcDir '../../../common/src/main/java'
 
 dependencies {{
-    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') { exclude group: 'org.slf4j' }
+    implementation('org.java-websocket:Java-WebSocket:{JAVA_WEBSOCKET_VERSION}') {{ exclude group: 'org.slf4j' }}
 }}
 
 neoForge {{
@@ -161,7 +161,7 @@ def write_neoforge_settings(mc, info, path):
 }}
 
 plugins {{
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.9.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }}
 
 rootProject.name = 'minecraft-moddev-mcp-neoforge-{mc}'

@@ -222,7 +222,7 @@ def _gen_minimal_mdk(version):
         '        mavenCentral()\n'
         '    }\n'
         '}\n'
-        'plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "0.9.0" }\n'
+        'plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }\n'
         'rootProject.name = "minecraft-mcp-neoforge-dev"\n'
         'dependencyResolutionManagement {\n'
         '    repositories {\n'
