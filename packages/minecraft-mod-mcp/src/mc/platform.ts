@@ -259,6 +259,17 @@ export async function ensureModJar(mcVersion: string, loader: string): Promise<s
   }
 }
 
+/** The Java executable of a JDK home, or null when the home has none. */
+function javaExecIn(home: string): string | null {
+  const exe = isWindows() ? join(home, "bin", "java.exe") : join(home, "bin", "java");
+  return existsSync(exe) ? exe : null;
+}
+
+/**
+ * A JDK home of the given major version, or null. JDK_<version>_HOME is taken
+ * as it points; the JDK this launcher installed and one that Gradle
+ * provisioned count only when the Java executable is in them.
+ */
 export function jdkHome(javaVersion: number): string | null {
   const envVar = `JDK_${javaVersion}_HOME`;
   const envVal = process.env[envVar];
@@ -271,8 +282,7 @@ export function jdkHome(javaVersion: number): string | null {
         .find(e => e.isDirectory() && !e.name.startsWith("."));
       if (jdk) {
         const home = join(mcJavaDir, jdk.name);
-        const exe = isWindows() ? join(home, "bin", "java.exe") : join(home, "bin", "java");
-        if (existsSync(exe)) return home;
+        if (javaExecIn(home)) return home;
       }
     } catch {}
   }
@@ -288,11 +298,21 @@ export function jdkHome(javaVersion: number): string | null {
   try {
     for (const entry of readdirSync(jdksDir, { withFileTypes: true })) {
       if (
-        entry.isDirectory() &&
-        entry.name.startsWith(prefix) &&
-        !entry.name.includes("lock")
+        !entry.isDirectory() ||
+        !entry.name.startsWith(prefix) ||
+        entry.name.includes("lock")
       ) {
-        return join(jdksDir, entry.name);
+        continue;
+      }
+      // Gradle keeps the JDK either directly in its directory or, for an
+      // archive with a root directory of its own, in that one directory
+      // below it (eclipse_foundation-16-amd64-windows/jdk-16.0.2+7).
+      const dir = join(jdksDir, entry.name);
+      if (javaExecIn(dir)) return dir;
+      for (const inner of readdirSync(dir, { withFileTypes: true })) {
+        if (!inner.isDirectory()) continue;
+        const home = join(dir, inner.name);
+        if (javaExecIn(home)) return home;
       }
     }
   } catch {}
