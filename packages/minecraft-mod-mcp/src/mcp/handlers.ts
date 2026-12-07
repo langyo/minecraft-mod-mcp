@@ -10,7 +10,7 @@ import { loadVersionsData } from "../mc/versionsData.js";
 import { getVersion, getVersionForLoader, getVersions, loaders, type Loader, DEFAULT_FABRIC_LOADER_VERSION } from "../mc/versions.js";
 import { loadVersionMerged } from "../mc/versionJson.js";
 import { buildLaunchCommand } from "../mc/launch.js";
-import { loadConfig, saveConfig, addAccount, selectedAccount, gameDirPath, javaExecPath, accountUuid, accountUsername, accountAccessToken, accountUserType, ensureMcpToken, type Account } from "../mc/settings.js";
+import { loadConfig, saveConfig, addAccount, selectedAccount, gameDirPath, javaExecPath, accountUuid, accountUsername, accountAccessToken, accountUserType, launchUuid, ensureMcpToken, type Account } from "../mc/settings.js";
 import { findFreePort } from "../discovery/scanner.js";
 import { fetchVersionManifest, fetchVersionJson, downloadVersion, listInstalledVersions, downloadLoaderVersion, ensureVersionInstalled } from "../mc/download.js";
 import { detectJavas } from "../mc/javaDetect.js";
@@ -241,7 +241,7 @@ async function launchMinecraft(params: Record<string, unknown>, mod: ModClient):
     extraGameArgs: extraGameParts.length > 0 ? extraGameParts.join(" ") : undefined,
     javaPath: javaExecPath(config) ?? undefined,
     playerName: account ? accountUsername(account) : PLAYER.defaultName,
-    uuid: account ? accountUuid(account) : PLAYER.defaultUuid,
+    uuid: account ? launchUuid(account) : PLAYER.defaultUuid,
     accessToken: account ? accountAccessToken(account) : PLAYER.defaultAccessToken,
     userType: account ? accountUserType(account) : PLAYER.defaultUserType,
     width: Number(params.width) || config.width,
@@ -453,7 +453,7 @@ async function serveTool(params: Record<string, unknown>, mod: ModClient): Promi
     extraGameArgs: buildServerConnectArgs(SERVER.connectHost, srv.port, version),
     javaPath: javaExecPath(config) ?? undefined,
     playerName: account ? accountUsername(account) : PLAYER.defaultName,
-    uuid: account ? accountUuid(account) : PLAYER.defaultUuid,
+    uuid: account ? launchUuid(account) : PLAYER.defaultUuid,
     accessToken: account ? accountAccessToken(account) : PLAYER.defaultAccessToken,
     userType: account ? accountUserType(account) : PLAYER.defaultUserType,
     width: Number(params.width) || config.width,
