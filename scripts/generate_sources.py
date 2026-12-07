@@ -134,6 +134,16 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
                per handler on the event's own BUS field; the two cancellable
                handlers return a boolean instead of calling setCanceled
     """
+    if bus == "static":
+        # The listener list below names the Forge 1.21.6+ events one by one,
+        # so it only matches this one combination.
+        if (ns != "mf" or hud != "chat" or screen != "screen" or tick != "forge_post"
+                or hud_click != "input_event" or take_over):
+            raise ValueError("bus='static' supports only the Forge 1.21.6+ overlay:"
+                             " hud='chat', screen='screen', tick='forge_post',"
+                             " hud_click='input_event', take_over=False")
+    if tick == "forge_post" and bus != "static":
+        raise ValueError("tick='forge_post' needs bus='static'")
     subscribe = ("net.minecraftforge.eventbus.api.SubscribeEvent" if ns == "mf"
                  else "net.neoforged.bus.api.SubscribeEvent")
 
