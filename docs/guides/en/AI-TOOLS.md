@@ -214,7 +214,7 @@ To let a vision model read the screen, call `screenshot_to_file` and pass the re
 |---------|---------------|
 | `Mod not connected` | No game with the mod is running, or it is still loading. Wait, then call `ping` again — or `launch_minecraft`. |
 | The host reports that the server failed to start | `npx` is missing (install Node.js 20 or newer), or the first run is still downloading the package. Run `npx -y minecraft-mod-mcp --help` in a terminal to see the real error. |
-| `enter_control_mode` is refused | The game was not started by the bridge. Ask the user to press `Esc` and click the top-right MCP button, or relaunch through `launch_minecraft`. Many builds have no such button: every Forge build from 1.21 up, NeoForge from 1.21.11 up, Forge 1.13.2–1.16.5 and 1.20.6. There, relaunching is the only way. |
+| `enter_control_mode` is refused | The game was not started by the bridge. Ask the user to press `Esc` and click the top-right MCP button, or relaunch through `launch_minecraft`. Many builds have no such button: every Forge build from 1.21 up, Forge 1.13.2–1.16.5 and 1.20.6. There, relaunching is the only way. |
 | The wrong game is being controlled | Several instances are running. Close the extras, or give the wanted game the highest port with `MC_MCP_PORT` or `-Dmcp.port` (the bridge prefers a game it launched itself). |
 | The client will not start on Linux | There is no display. See the Headless Linux section. |
 | Port 9876 is taken | Nothing to fix: the mod moves down to 9875, 9874, … 9000 and the bridge scans the whole range. |

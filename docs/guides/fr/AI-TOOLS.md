@@ -214,7 +214,7 @@ Pour permettre à un modèle de vision de lire l'écran, appelez `screenshot_to_
 |---------|---------------|
 | `Mod not connected` | Aucun jeu avec le mod ne tourne, ou il est encore en cours de chargement. Attendez, puis appelez à nouveau `ping` — ou `launch_minecraft`. |
 | L'hôte signale que le serveur n'a pas démarré | `npx` est absent (installez Node.js 20 ou plus récent), ou la première exécution est encore en train de télécharger le paquet. Exécutez `npx -y minecraft-mod-mcp --help` dans un terminal pour voir la vraie erreur. |
-| `enter_control_mode` est refusé | Le jeu n'a pas été démarré par le pont. Demandez à l'utilisateur d'appuyer sur `Esc` et de cliquer sur le bouton MCP en haut à droite, ou relancez via `launch_minecraft`. Beaucoup de builds n'ont pas ce bouton : tous les builds Forge à partir de 1.21, les builds NeoForge à partir de 1.21.11, Forge 1.13.2–1.16.5 et 1.20.6. Là, seul le relancement fonctionne. |
+| `enter_control_mode` est refusé | Le jeu n'a pas été démarré par le pont. Demandez à l'utilisateur d'appuyer sur `Esc` et de cliquer sur le bouton MCP en haut à droite, ou relancez via `launch_minecraft`. Beaucoup de builds n'ont pas ce bouton : tous les builds Forge à partir de 1.21, Forge 1.13.2–1.16.5 et 1.20.6. Là, seul le relancement fonctionne. |
 | Le mauvais jeu est contrôlé | Plusieurs instances tournent. Fermez les instances en trop, ou donnez au jeu voulu le port le plus haut avec `MC_MCP_PORT` ou `-Dmcp.port` (le pont préfère un jeu qu'il a lancé lui-même). |
 | Le client ne démarre pas sous Linux | Il n'y a pas d'écran. Voir la section Linux sans écran. |
 | Le port 9876 est occupé | Rien à corriger : le mod descend à 9875, 9874, … 9000 et le pont balaye toute la plage. |
