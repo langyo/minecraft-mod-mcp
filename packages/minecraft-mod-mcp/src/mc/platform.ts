@@ -122,8 +122,9 @@ const MCP_JAR_RE = /^(minecraft-mcp-\d[\w.]*-(forge|fabric|neoforge)(-v[\d.]+|-[
  * Copy a mod jar into a mods/ directory, first removing stale copies of the
  * MCP mod. Version-keyed jar names would otherwise leave two copies side by
  * side and the loader refuses to start with a duplicate mod (issue #81).
- * Forge does not refuse: it keeps the first of two files with the same mod
- * id and version, so the game then runs the old build without a word.
+ * A production Forge 1.21.11 game does not refuse: of two files with the same
+ * mod id it keeps the one with the newer jar version, the first file when
+ * those match, so the game can run an old build without a word.
  */
 export function deployModJar(modsDir: string, modJar: string): string {
   if (!existsSync(modsDir)) mkdirSync(modsDir, { recursive: true });
