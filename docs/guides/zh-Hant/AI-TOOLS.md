@@ -214,7 +214,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" npx -y minecraft-mod-mcp launch 1.21.11 -
 |---------|---------------|
 | `Mod not connected` | 沒有裝著模組的遊戲正在執行，或它還在載入。稍候再呼叫一次 `ping`——或改呼叫 `launch_minecraft`。 |
 | AI 工具回報伺服器無法啟動 | 缺少 `npx`（請安裝 Node.js 20 或更新版本），或第一次執行仍在下載套件。在終端機執行 `npx -y minecraft-mod-mcp --help` 查看真正的錯誤。 |
-| `enter_control_mode` 被拒絕 | 遊戲不是由橋接器啟動的。請使用者按 `Esc` 並點擊右上角的 MCP 按鈕，或改用 `launch_minecraft` 重新啟動。很多建置沒有這個按鈕：1.21 起的所有 Forge 建置、1.21.11 起的 NeoForge 建置、Forge 1.13.2–1.16.5 與 1.20.6，以及 Fabric 1.14.2–1.15.2。這些建置只能重新啟動。 |
+| `enter_control_mode` 被拒絕 | 遊戲不是由橋接器啟動的。請使用者按 `Esc` 並點擊右上角的 MCP 按鈕，或改用 `launch_minecraft` 重新啟動。很多建置沒有這個按鈕：1.21 起的所有 Forge 建置、1.21.11 起的 NeoForge 建置、Forge 1.13.2–1.16.5 與 1.20.6，以及 Fabric 1.15–1.15.2。這些建置只能重新啟動。 |
 | 控制到了錯的遊戲 | 同時有多個實例在執行。關掉多餘的實例，或用 `MC_MCP_PORT` 或 `-Dmcp.port` 給目標遊戲分配最高的連接埠（橋接器優先選擇自己啟動的遊戲）。 |
 | 客戶端在 Linux 上無法啟動 | 沒有顯示器。參見「無頭 Linux」一節。 |
 | 連接埠 9876 已被占用 | 無需修正：模組會往下移到 9875、9874、… 9000，橋接器會掃描整個範圍。 |
