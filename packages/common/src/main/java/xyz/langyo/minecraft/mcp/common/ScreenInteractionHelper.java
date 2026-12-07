@@ -792,6 +792,10 @@ public final class ScreenInteractionHelper {
             Object screen = getCurrentScreen(mc);
             if (screen == null) return "{\"error\":\"no screen\"}";
             StringBuilder sb = new StringBuilder("{\"screen\":\"" + screen.getClass().getSimpleName() + "\",\"buttons\":[");
+            // A screen of 1.13 and later keeps its widgets in two of these lists
+            // (children and renderables, buttons and children before 1.17), so a
+            // widget is listed once, from the first list that has it.
+            java.util.Set<Object> listed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             boolean first = true;
             for (Field f : ReflectionCache.getAllFields(screen.getClass())) {
                 String fn = f.getName();
@@ -801,6 +805,7 @@ public final class ScreenInteractionHelper {
                         Object list = f.get(screen);
                         if (list instanceof java.util.List) {
                             for (Object btn : (java.util.List<?>) list) {
+                                if (!listed.add(btn)) continue;
                                 if (first) first = false; else sb.append(",");
                                 int id = 0, x = 0, y = 0, w = 0, h = 0;
                                 String label = "";
@@ -836,11 +841,13 @@ public final class ScreenInteractionHelper {
                                             label = String.valueOf(bf.get(btn));
                                     } catch (Exception ignored) {}
                                 }
-                                if (label.isEmpty() && !strFields.isEmpty()) {
+                                String text = label.isEmpty() ? componentText(btn) : null;
+                                if (text != null) label = text;
+                                else if (label.isEmpty() && !strFields.isEmpty()) {
                                     try { strFields.get(0).setAccessible(true); label = String.valueOf(strFields.get(0).get(btn)); } catch (Exception ignored) {}
                                 }
                                 sb.append(String.format("{\"id\":%d,\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"label\":\"%s\"}",
-                                        id, x, y, w, h, label.replace("\"", "'")));
+                                        id, x, y, w, h, jsonText(label)));
                             }
                         }
                     } catch (Exception ignored) {}
@@ -856,6 +863,65 @@ public final class ScreenInteractionHelper {
     private static int readIntField(Object obj, java.util.List<Field> fields, int index) {
         if (index < fields.size()) try { fields.get(index).setAccessible(true); return fields.get(index).getInt(obj); } catch (Exception e) {}
         return 0;
+    }
+
+    // getMessage() of a widget, by its name in the official mappings and in
+    // Yarn and by its id in a production Fabric game. The ids here and below
+    // were read from the Yarn files of 1.16.5, 1.18.2, 1.20.4 and 1.21.11.
+    private static final String[] MESSAGE_GETTERS = {"getMessage", "method_25369"};
+    // The text of a component: getString() in the official names, asString()
+    // in Yarn up to 1.18.2. From 1.20.4 on Yarn keeps asTruncatedString(int)
+    // only, which is the whole text as long as nothing is cut off.
+    private static final String[] TEXT_GETTERS = {"getString", "asString", "method_10851"};
+    private static final String[] TRUNCATED_TEXT_GETTERS = {"asTruncatedString", "method_10858"};
+    private static final java.util.Set<String> textVia = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The text a widget of 1.16 and later shows, or null when the widget has no
+     * message to show. Such a widget keeps its label as a text component and
+     * not as a String: getMessage() answers it, and the text of that component
+     * is read by name as well. A runtime with other names answers null here,
+     * so the String fields are read as before.
+     */
+    private static String componentText(Object widget) {
+        try {
+            Object text = null;
+            String via = null;
+            for (String name : MESSAGE_GETTERS) {
+                for (Method m : ReflectionCache.getAllMethods(widget.getClass())) {
+                    if (!m.getName().equals(name) || m.getParameterCount() != 0 || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                    try {
+                        m.setAccessible(true);
+                        text = m.invoke(widget);
+                        via = name;
+                    } catch (Exception ignored) {}
+                    break;
+                }
+                if (via != null) break;
+            }
+            if (text == null) return null;
+            for (Method m : text.getClass().getMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                boolean plain = pt.length == 0 && java.util.Arrays.asList(TEXT_GETTERS).contains(m.getName());
+                boolean truncated = pt.length == 1 && pt[0] == int.class && java.util.Arrays.asList(TRUNCATED_TEXT_GETTERS).contains(m.getName());
+                if ((!plain && !truncated) || m.getReturnType() != String.class || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                try {
+                    m.setAccessible(true);
+                    String s = truncated ? (String) m.invoke(text, Integer.MAX_VALUE) : (String) m.invoke(text);
+                    if (s == null) continue;
+                    if (textVia.add(widget.getClass().getName() + ":" + via + "/" + m.getName())) {
+                        ReflectionHelper.dbg("getScreenButtons: text of " + widget.getClass().getSimpleName() + " via " + via + " and " + m.getName());
+                    }
+                    return s;
+                } catch (Exception ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** A label as it goes into JSON: a control character would end the string early. */
+    private static String jsonText(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "'").replaceAll("[\\x00-\\x1f\\x7f]", " ");
     }
 
     public static String clickButtonById(Object mc, int buttonId) {
