@@ -1201,22 +1201,29 @@ public final class PlayerWorldHelper {
                 try { chatScreenClass = Class.forName(cn); break; } catch (ClassNotFoundException ignored) {}
             }
             if (chatScreenClass == null) return "{\"error\":\"ChatScreen class not found\"}";
+            // 26.2 added a required "isDraft" flag: (String), (String, boolean)
+            // and (String, boolean, boolean) are the three historical shapes.
             Object chatScreen = null;
-            try { chatScreen = chatScreenClass.getConstructor(String.class).newInstance(""); }
-            catch (Exception ignored) {
-                try { chatScreen = chatScreenClass.getConstructor().newInstance(); }
-                catch (Exception ignored2) {}
+            Object[][] ctorArgs = {{""}, {"", Boolean.FALSE}, {"", Boolean.FALSE, Boolean.FALSE}};
+            for (Object[] args : ctorArgs) {
+                try {
+                    Class<?>[] types = new Class<?>[args.length];
+                    for (int i = 0; i < args.length; i++) {
+                        types[i] = args[i] instanceof Boolean ? boolean.class : String.class;
+                    }
+                    chatScreen = chatScreenClass.getConstructor(types).newInstance(args);
+                    break;
+                } catch (Exception ignored) {}
+            }
+            if (chatScreen == null) {
+                try { chatScreen = chatScreenClass.getConstructor().newInstance(); } catch (Exception ignored) {}
             }
             if (chatScreen == null) return "{\"error\":\"ChatScreen instantiation failed\"}";
-            for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
-                String mn = m.getName();
-                if ((mn.equals("setScreen") || mn.equals("displayGuiScreen") || mn.equals("func_147108_a")) && m.getParameterCount() == 1) {
-                    m.setAccessible(true);
-                    m.invoke(mc, chatScreen);
-                    return "{\"chat_opened\":true,\"screen\":\"" + chatScreenClass.getSimpleName() + "\"}";
-                }
+            ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, chatScreen);
+            if (set.via != null) {
+                return "{\"chat_opened\":true,\"screen\":\"" + chatScreenClass.getSimpleName() + "\"}";
             }
-            return "{\"error\":\"setScreen method not found\"}";
+            return "{\"error\":\"" + set.error + "\"}";
         } catch (Exception e) {
             return "{\"error\":\"" + e.getMessage() + "\"}";
         }
@@ -1249,16 +1256,12 @@ public final class PlayerWorldHelper {
                 if (keyPressedWorked) break;
             }
             if (!keyPressedWorked) {
-                String[] methodNames = {"setScreen", "displayGuiScreen", "setGuiScreen", "openScreen"};
-                for (String methodName : methodNames) {
-                    for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
-                        if (m.getName().equals(methodName) && m.getParameterCount() == 1) {
-                            m.setAccessible(true);
-                            m.invoke(mc, (Object) null);
-                            return "{\"screen_closed\":true,\"method\":\"" + methodName + "(null)\",\"was\":\"" + sn + "\"}";
-                        }
-                    }
-                }
+                ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, null,
+                        "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen", "func_147108_a", "m_91152_");
+                if (set.via != null) return "{\"screen_closed\":true,\"method\":\"" + set.via + "(null)\",\"was\":\"" + sn + "\"}";
+                // A runtime that failed the call must not be told the screen is gone; one
+                // without any screen setter keeps the answer it always gave.
+                if (set.found) return "{\"error\":\"" + set.error + "\",\"was\":\"" + sn + "\"}";
             }
             return "{\"screen_closed\":true,\"method\":\"keyPressed(ESCAPE)\",\"was\":\"" + sn + "\"}";
         } catch (Exception e) {
@@ -1462,17 +1465,10 @@ public final class PlayerWorldHelper {
                     try { screen = screenClass.getConstructor().newInstance(); }
                     catch (Exception ignored2) {}
                 }
-            if (screen != null) {
-                for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
-                        String mn = m.getName();
-                        if ((mn.equals("setScreen") || mn.equals("displayGuiScreen") || mn.equals("func_147108_a")) && m.getParameterCount() == 1) {
-                            try {
-                                m.setAccessible(true);
-                                m.invoke(mc, screen);
-                                return "{\"paused\":true,\"method\":\"setScreen(" + screenClass.getSimpleName() + ")\"}";
-                            } catch (Exception ignored3) {}
-                        }
-                    }
+                if (screen != null) {
+                    ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, screen);
+                    if (set.via != null) return "{\"paused\":true,\"method\":\"" + set.via + "(" + screenClass.getSimpleName() + ")\"}";
+                    if (set.found) return "{\"error\":\"" + set.error + "\"}";
                 }
             }
             return "{\"error\":\"no pause method found\"}";
