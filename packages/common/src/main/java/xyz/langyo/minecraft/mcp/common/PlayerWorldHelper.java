@@ -1460,10 +1460,10 @@ public final class PlayerWorldHelper {
                     try { screen = screenClass.getConstructor().newInstance(); }
                     catch (Exception ignored2) {}
                 }
-            if (screen != null) {
-                String via = ReflectionCache.setScreen(mc, screen);
-                if (via != null) return "{\"paused\":true,\"method\":\"" + via + "(" + screenClass.getSimpleName() + ")\"}";
-            }
+                if (screen != null) {
+                    String via = ReflectionCache.setScreen(mc, screen);
+                    if (via != null) return "{\"paused\":true,\"method\":\"" + via + "(" + screenClass.getSimpleName() + ")\"}";
+                }
             }
             return "{\"error\":\"no pause method found\"}";
         } catch (Exception e) {

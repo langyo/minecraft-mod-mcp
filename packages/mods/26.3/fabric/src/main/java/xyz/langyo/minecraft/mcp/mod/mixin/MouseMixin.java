@@ -34,6 +34,7 @@ public abstract class MouseMixin {
     private void refuseGrabInControlMode(CallbackInfo ci) {
         if (ReflectionHelper.isMcpControlMode()) {
             this.mouseGrabbed = false;
+            ReflectionHelper.noteGrabRefused();
             ci.cancel();
         }
     }

@@ -32,6 +32,7 @@ public abstract class MouseMixin {
     private void refuseLockInControlMode(CallbackInfo ci) {
         if (ReflectionHelper.isMcpControlMode()) {
             this.cursorLocked = false;
+            ReflectionHelper.noteGrabRefused();
             ci.cancel();
         }
     }

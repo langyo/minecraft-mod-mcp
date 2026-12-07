@@ -35,6 +35,7 @@ public final class ReflectionCache {
     private static final Set<String> noScreenSetter = ConcurrentHashMap.newKeySet();
     private static volatile Field guiField;
     private static volatile int guiFieldScans = 0;
+    private static volatile long guiFieldScanTime = 0;
 
     static final boolean LWJGL3;
 
@@ -537,15 +538,22 @@ public final class ReflectionCache {
         try {
             Field f = guiField;
             if (f != null) return f.get(mc);
-            // A handful of scans: the gui can still be null in the client's constructor.
-            if (guiFieldScans >= 4) return null;
+            // A few scans right away, then one every two seconds: the gui can
+            // still be null in the client's constructor, and giving up for good
+            // would leave the client without screen access for its whole life.
+            long now = System.currentTimeMillis();
+            if (guiFieldScans >= 4 && now - guiFieldScanTime < 2000L) return null;
             guiFieldScans++;
+            guiFieldScanTime = now;
             for (Field cand : getAllFields(mc.getClass())) {
                 if (Modifier.isStatic(cand.getModifiers()) || cand.getType().isPrimitive()
                         || cand.getType().getName().startsWith("java.")) continue;
                 cand.setAccessible(true);
                 Object v = cand.get(mc);
-                if (v != null && v != mc && findScreenSetter(v.getClass(), SCREEN_SETTER_NAMES) != null) {
+                // Several vanilla screens can replace themselves; a screen is
+                // not the object that owns the open one.
+                if (v != null && v != mc && !isScreenInstance(v)
+                        && findScreenSetter(v.getClass(), SCREEN_SETTER_NAMES) != null) {
                     guiField = cand;
                     ReflectionHelper.dbg("gui screen holder: field " + cand.getName() + " type " + cand.getType().getName());
                     return v;
@@ -564,7 +572,8 @@ public final class ReflectionCache {
         if (m != null) return m;
         if (noScreenSetter.contains(key)) return null;
         for (Method cand : getAllMethods(clazz)) {
-            if (cand.getParameterCount() == 1 && Arrays.asList(names).contains(cand.getName())) {
+            if (cand.getParameterCount() == 1 && !Modifier.isStatic(cand.getModifiers())
+                    && Arrays.asList(names).contains(cand.getName())) {
                 cand.setAccessible(true);
                 discoveredMethods.put(key, cand);
                 return cand;
