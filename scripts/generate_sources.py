@@ -499,8 +499,9 @@ public class ModDevMcpMod {
 
     @SubscribeEvent
     public void onGuiInitPre(GuiScreenEvent.InitGuiEvent.Pre event) {
-        if (ReflectionHelper.isMcpControlMode() && isPauseMenu(event.__EVGUI__)) {
+        if (ReflectionHelper.isMcpControlMode() && McpConfig.isPauseMenuSuppressionEnabled() && isPauseMenu(event.__EVGUI__)) {
             event.setCanceled(true);
+            ReflectionHelper.notePauseMenuSuppressed();
             try { Minecraft.getMinecraft().currentScreen = null; } catch (Exception ignored) {}
         }
     }
@@ -581,6 +582,8 @@ public class ModDevMcpMod {
                     }
                     prevMouseButton0 = mouse0;
                     McpOverlayLogic.renderResumeButton(wrapRenderer(mc), mc.__FONT__, net.minecraft.client.resources.I18n.format("mcpmod.control.resume"), w, h, mx, my);
+                    // Restore GL state: leaving GL_SCISSOR_TEST enabled leaks into the rest of the frame (issue #76 B8)
+                    GL11.glDisable(GL11.GL_SCISSOR_TEST);
                 }
             }
         } catch (Exception ignored) {}
@@ -613,6 +616,7 @@ public class ModDevMcpMod {
                 GL11.glScissor(0, 0, mc.displayWidth, mc.displayHeight);
                 GL11.glEnable(GL11.GL_SCISSOR_TEST);
                 McpOverlayLogic.renderTransferButton(wrapRenderer(mc), mc.__FONT__, "", w, h, mx, my);
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
             }
         } catch (Exception ignored) {}
     }
