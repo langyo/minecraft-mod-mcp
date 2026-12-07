@@ -12,10 +12,10 @@ import { startDeviceAuth, pollDeviceAuth, createOfflineUuid } from "./mc/auth.js
 import { fetchVersionManifest, fetchVersionJson, downloadVersion, listInstalledVersions, downloadLoaderVersion, ensureVersionInstalled } from "./mc/download.js";
 import { versionsDir, classpathSeparator, ensureModJar, deployModJar } from "./mc/platform.js";
 import { findFreePort } from "./discovery/scanner.js";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync, openSync, closeSync } from "node:fs";
 import { gradleProxyEnv, setupGlobalProxy } from "./mc/proxy.js";
-import { assertAllowedProgram, JAVA_ALLOWLIST, GRADLEW_ALLOWLIST } from "./mc/spawnGuard.js";
+import { assertAllowedProgram, JAVA_ALLOWLIST, GRADLEW_ALLOWLIST, spawnDetached } from "./mc/spawnGuard.js";
 import { join, resolve } from "node:path";
 import { GAME, MCP, PLAYER, SERVER, SERVER_TYPES, type ServerType } from "./mc/defaults.js";
 
@@ -292,15 +292,22 @@ Options:
   const stderrFd = openSync(join(logsDir, "mc-stderr.log"), "a");
   const stdoutFd = openSync(join(logsDir, "mc-stdout.log"), "a");
   assertAllowedProgram(cmd.java, JAVA_ALLOWLIST);
-  const child = spawn(cmd.java, cmd.args, {
-    cwd: mcDir_,
-    stdio: ["ignore", stdoutFd, stderrFd],
-    detached: true,
-    env: { ...process.env, ...cmd.env },
-  });
+  let child: ChildProcess | undefined;
+  try {
+    // Only a process the operating system started is reported as launched.
+    child = await spawnDetached(cmd.java, cmd.args, {
+      cwd: mcDir_,
+      stdio: ["ignore", stdoutFd, stderrFd],
+      env: { ...process.env, ...cmd.env },
+    });
+  } catch (err) {
+    console.error(`Launch failed: ${(err as Error).message}`);
+  } finally {
+    // Close the parent's copies; the detached child keeps its own.
+    try { closeSync(stderrFd); closeSync(stdoutFd); } catch {}
+  }
+  if (!child) process.exit(1);
   child.unref();
-  // Close the parent's copies; the detached child keeps its own.
-  try { closeSync(stderrFd); closeSync(stdoutFd); } catch {}
 
   child.on("error", (err) => {
     console.error(`Launch failed: ${err.message}`);
@@ -830,7 +837,7 @@ Resources:
   }
 
   console.log(`\n[2/2] Starting server...`);
-  const srv = launchServerFn(setup, {
+  const srv = await launchServerFn(setup, {
     javaPath: typeof values.java === "string" ? values.java : undefined,
     javaVersion: setup.javaVersion,
     maxMemoryMb: maxMem,
@@ -838,6 +845,9 @@ Resources:
     extraJvmArgs: typeof values["jvm-args"] === "string" ? (values["jvm-args"] as string) : undefined,
     extraGameArgs: gameArgsString(values["game-args"]),
     port: serverPort,
+  }).catch((err: Error) => {
+    console.error(`Server launch failed: ${err.message}`);
+    process.exit(1);
   });
 
   srv.process.on("error", (err) => {
@@ -985,7 +995,7 @@ Options:
       }
 
       if (!jsonOutput) console.log(`  Starting server...`);
-      const srv = launchServerFn(setup, { maxMemoryMb: mem, port: GAME.defaultServerPort + i });
+      const srv = await launchServerFn(setup, { maxMemoryMb: mem, port: GAME.defaultServerPort + i });
 
       if (!jsonOutput) console.log(`  Waiting for server (timeout ${timeoutMs / 1000}s)...`);
       const ok = await waitForServer(setup.serverDir, timeoutMs);
@@ -1130,7 +1140,7 @@ Client Options:
   }
 
   console.log(`\n[2/3] Starting server...`);
-  const srv = launchServer(setup, {
+  const srv = await launchServer(setup, {
     javaPath: typeof values.java === "string" ? values.java : undefined,
     javaVersion: setup.javaVersion,
     maxMemoryMb: parseInt(values["server-memory"] as string, 10),
