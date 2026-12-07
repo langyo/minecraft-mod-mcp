@@ -119,10 +119,12 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
     mouse:     "glfw" (cursor query through GLFW) | "handler" (the mouse
                handler's scaled position)
     hud_click: "poll" (GLFW button state, once per HUD frame) | "input_event"
-               (InputEvent.MouseButton.Pre)
+               (InputEvent.MouseButton.Pre on the loader's own event class)
     screen_expr: the open screen (mc.screen, or mc.gui.screen() from 26.2)
-    close_pause: a statement closing the pause menu after a transfer click,
-                 on eras where the common helper cannot reach setScreen
+    close_pause: statements that close the pause menu after a transfer click,
+                 carrying their own indentation and a trailing newline; they
+                 land right before the return of the transfer branch. Empty
+                 leaves the template untouched.
     """
     subscribe = ("net.minecraftforge.eventbus.api.SubscribeEvent" if ns == "mf"
                  else "net.neoforged.bus.api.SubscribeEvent")
@@ -197,7 +199,7 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         hud_click_code = """
     // The resume click is taken from the input event instead of being polled
     // from the GLFW button state: 26.3 reads its input through SDL, so there
-    // is nothing to poll there, and one path serves every NeoForge build.
+    // is nothing to poll there, and one path serves every 1.21.5+ build.
     private boolean hudClick() {
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -211,12 +213,12 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
 """
         input_sub = """
     @SUBSCRIBE
-    public void onInputMouseButton(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre event) {
+    public void onInputMouseButton(EVENT_PKG.client.event.InputEvent.MouseButton.Pre event) {
         if (event.getButton() == 0 && event.getAction() == 1 && hudClick()) {
             event.setCanceled(true);
         }
     }
-""".replace("SUBSCRIBE", subscribe)
+""".replace("SUBSCRIBE", subscribe).replace("EVENT_PKG", "net.neoforged.neoforge" if ns == "neo" else "net.minecraftforge")
     else:
         poll_state = "    private static boolean prevLeftDown = false;\n"
         hud_poll = """            long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
@@ -356,6 +358,8 @@ HUD_CLICK_CODE""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).repl
    .replace("POLL_STATE", poll_state).replace("MOUSE_CODE", mouse_code).replace("HUD_POLL", hud_poll) \
    .replace("HUD_CLICK_CODE", hud_click_code).replace("SCREEN_EXPR", screen_expr) \
    .replace("CLOSE_PAUSE", close_pause)
+    # HUD_CLICK_CODE must be substituted before SCREEN_EXPR: the hudClick()
+    # body it pastes in carries SCREEN_EXPR tokens of its own.
     if draw in ("gge", "ggx"):
         # DRAW_PRE and DRAW_POST are empty here: drop the lines that held
         # nothing but the indentation in front of those placeholders.
@@ -729,7 +733,7 @@ def _forge_modern_body(mc, loader):
                 }
 """
         block, register = overlay_block_forge("neo", "gui", "screen", "neo_post", draw, False,
-                                              "getGuiGraphics", mouse="handler",
+                                              mouse="handler",
                                               hud_click="input_event", screen_expr=screen_expr,
                                               close_pause=close_pause)
         return block, register
@@ -743,9 +747,7 @@ def _forge_modern_body(mc, loader):
         return "", ""   # MC 26.x GUI extraction API: overlay hook is a follow-up
     if not nf and k >= (1, 20, 6):
         return "", ""   # forge 1.20.6+ split its client event system: follow-up
-    if nf and k >= (1, 21, 5):
-        return "", ""   # neoforge 21.5+ renamed Window/GuiGraphics accessors: follow-up
-    elif k <= (1, 19, 99):
+    if k <= (1, 19, 99):
         # 1.17.1-1.19.4: 1.17.x is HUD-only (no ScreenEvent.Render yet);
         # 1.19.x carries the full screen hooks over a PoseStack.
         hud, draw, take_over = "gui_overlay" if k >= (1, 19, 0) else "rgo", "ms", False
