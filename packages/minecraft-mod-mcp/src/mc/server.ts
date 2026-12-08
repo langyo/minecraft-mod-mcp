@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, copyFileSync, readdirSync, symlinkSync, statSync, rmSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, copyFileSync, readdirSync, symlinkSync, statSync, rmSync, realpathSync, fstatSync, readSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { execSync, execFileSync } from "node:child_process";
@@ -58,6 +58,10 @@ export interface LaunchedServer {
   process: ChildProcess;
   port: number;
   dir: string;
+  /** When the process was started. What a server wrote before is not this run's. */
+  startedAt: number;
+  /** The file the console output of the server goes to, and where this run starts in it. */
+  consoleLog: { path: string; offset: number };
 }
 
 const MANIFEST_URL = DOWNLOAD.versionManifestV2Url;
@@ -658,13 +662,17 @@ export async function launchServer(
   assertAllowedProgram(launchCmd, isRunScript ? SERVER_SCRIPT_ALLOWLIST : JAVA_ALLOWLIST);
   const prefix = `\n[${new Date().toISOString()}] Launching: ${launchCmd} ${args.join(" ")}\n`;
   writeFileSync(logFd, prefix);
+  // What the server writes comes after the launcher's line.
+  const outputOffset = fstatSync(logFd).size;
 
-  // detached:true on ALL platforms. The CLI's runServer does process.exit(0)
-  // right after launch; on Windows a non-detached child is in the parent's
-  // process group and dies when the parent exits, so the server never runs.
-  // detached:true spawns it in its own group so it survives the CLI exit.
+  // detached:true on ALL platforms. The CLI's runServer exits as soon as it
+  // has reported the launch; on Windows a non-detached child is in the
+  // parent's process group and dies when the parent exits, so the server
+  // never runs. detached:true spawns it in its own group so it survives the
+  // CLI exit.
   // Only a process the operating system started is reported as launched.
   let child: ChildProcess;
+  const startedAt = Date.now();
   try {
     child = await spawnDetached(launchCmd, isRunScript ? [] : args, {
       cwd: setup.serverDir,
@@ -683,24 +691,105 @@ export async function launchServer(
     console.error(`[${SERVER.userAgent}] Server launch failed: ${err.message}`);
   });
 
-  return { process: child, port, dir: setup.serverDir };
+  return { process: child, port, dir: setup.serverDir, startedAt, consoleLog: { path: logPath, offset: outputOffset } };
 }
 
-export async function waitForServer(sDir: string, timeoutMs: number = 120_000): Promise<boolean> {
-  const logPath = join(sDir, "logs", "latest.log");
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    if (existsSync(logPath)) {
-      try {
-        const content = readFileSync(logPath, "utf-8");
-        if (content.includes("Done (") && content.includes("For help, type \"help\"")) {
-          return true;
-        }
-      } catch {}
-    }
-    await new Promise(r => setTimeout(r, 2000));
+export type ServerWait =
+  | { status: "ready" }
+  | { status: "exited"; code: number | null; signal: NodeJS.Signals | null }
+  | { status: "timeout" };
+
+/** Whether the server process is still running. */
+export function serverRunning(server: LaunchedServer): boolean {
+  return server.process.exitCode === null && server.process.signalCode === null;
+}
+
+/** Why the server is not up after waitForServer: one line without a full stop. */
+export function describeServerWait(wait: ServerWait): string {
+  if (wait.status === "exited") {
+    return wait.code !== null
+      ? `the server exited with code ${wait.code} before it was up`
+      : `the server was ended by signal ${wait.signal} before it was up`;
   }
-  return false;
+  return "the server did not start within the timeout";
+}
+
+// The console output of this run: what the server wrote after the launcher's
+// line for this launch. It is null when the file cannot be read.
+function consoleOutput(server: LaunchedServer): string | null {
+  let fd: number | null = null;
+  try {
+    fd = openSync(server.consoleLog.path, "r");
+    const size = fstatSync(fd).size;
+    if (size <= server.consoleLog.offset) return "";
+    const buffer = Buffer.alloc(size - server.consoleLog.offset);
+    const read = readSync(fd, buffer, 0, buffer.length, server.consoleLog.offset);
+    return buffer.toString("utf-8", 0, read);
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) { try { closeSync(fd); } catch {} }
+  }
+}
+
+// The game log of this run. The log of an earlier run says that the server
+// is up as well, so one last written before this launch is not the server's.
+function gameLog(server: LaunchedServer): string | null {
+  const logPath = join(server.dir, "logs", "latest.log");
+  try {
+    if (statSync(logPath).mtimeMs < server.startedAt) return null;
+    return readFileSync(logPath, "utf-8");
+  } catch {
+    return null;
+  }
+}
+
+function saysItIsUp(text: string | null): boolean {
+  return text !== null && text.includes("Done (") && text.includes("For help, type \"help\"");
+}
+
+/** The last lines the server wrote in this run; none when it wrote nothing. */
+export function serverOutputTail(server: LaunchedServer, maxLines = 15): string[] {
+  const output = consoleOutput(server);
+  if (output === null || output.trim().length === 0) return [];
+  return output.split(/\r?\n/).filter((line) => line.trim() !== "").slice(-maxLines);
+}
+
+/** Prints what the server wrote in this run, for a message about why it is not up. */
+export function printServerOutput(server: LaunchedServer, maxLines = 15): void {
+  const lines = serverOutputTail(server, maxLines);
+  if (lines.length === 0) return;
+  console.error("Last lines of the server output:");
+  for (const line of lines) console.error(`  ${line}`);
+}
+
+/**
+ * Waits until a log of this run says that the server is up, or until the
+ * process ends, whichever comes first. A server that is still starting at
+ * the end of the timeout answers "timeout" and is left running.
+ */
+export async function waitForServer(server: LaunchedServer, timeoutMs = 120_000): Promise<ServerWait> {
+  let resolveExit: (wait: ServerWait) => void = () => {};
+  const exit = new Promise<ServerWait>((resolve) => { resolveExit = resolve; });
+  const onExit = (code: number | null, signal: NodeJS.Signals | null) => resolveExit({ status: "exited", code, signal });
+  server.process.once("exit", onExit);
+  try {
+    if (!serverRunning(server)) {
+      return { status: "exited", code: server.process.exitCode, signal: server.process.signalCode };
+    }
+    const start = Date.now();
+    // The log is read every two seconds; the end of the process ends the wait at once.
+    while (true) {
+      if (saysItIsUp(gameLog(server)) || saysItIsUp(consoleOutput(server))) return { status: "ready" };
+      const remaining = timeoutMs - (Date.now() - start);
+      if (remaining <= 0) return { status: "timeout" };
+      const ended = await Promise.race([exit, new Promise<undefined>(r => setTimeout(() => r(undefined), Math.min(2000, remaining)))]);
+      if (ended) return ended;
+    }
+  } finally {
+    // A server that goes on running carries nothing from the wait.
+    server.process.removeListener("exit", onExit);
+  }
 }
 
 export interface CompatPair {

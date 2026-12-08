@@ -433,8 +433,17 @@ async function serveTool(params: Record<string, unknown>, mod: ModClient): Promi
   const serverPort = Number(params.port) || GAME.defaultServerPort;
   const srv = await launchServer(setup, { maxMemoryMb: serverMem, port: serverPort, javaVersion: setup.javaVersion });
 
-  const { waitForServer } = await import("../mc/server.js");
-  await waitForServer(setup.serverDir);
+  const { waitForServer, describeServerWait, serverOutputTail } = await import("../mc/server.js");
+  // The client has nothing to connect to. A server that is still starting is
+  // left running, so that its log can be read.
+  const wait = await waitForServer(srv);
+  if (wait.status !== "ready") {
+    let message = `Server failed: ${describeServerWait(wait)}.`;
+    if (wait.status === "timeout") message += ` It is still running (pid ${srv.process.pid}, port ${srv.port}).`;
+    const output = serverOutputTail(srv).join("\n");
+    if (output) message += `\nLast lines of the server output:\n${output}`;
+    throw new Error(message);
+  }
 
   const versionId = await ensureVersionInstalled(version, loader);
   const vj = loadVersionMerged(versionId);

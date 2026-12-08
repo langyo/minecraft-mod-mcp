@@ -172,6 +172,9 @@ export const SERVER = {
   defaultType: "vanilla" as ServerType,
   buildToolsUrl: "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar",
   paperApiUrl: "https://api.papermc.io/v2/projects/paper",
+  // How long the server command watches a new server for giving up at once
+  // before it reports the launch and exits.
+  startGraceMs: 10_000,
 } as const;
 
 export const MOD = {
