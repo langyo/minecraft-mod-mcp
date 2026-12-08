@@ -92,6 +92,14 @@ Pull requests only build the mod modules they touch (`scripts/select_mods.py`).
 Changes to shared inputs (`packages/common/`, `gradle/`, `scripts/modgen/`, the
 CI workflow, ...) and every push to `master` build all modules.
 
+Each lane builds its modules with `scripts/build_mods.ps1`. A module whose
+build fails is built once more; the runner failures seen so far (a dependency
+that did not resolve, a Gradle configuration step, the Minecraft mavenizer)
+went away on the second attempt. The output of every failed attempt is kept
+in the `build-errors` artifact of the lane, also when the second attempt
+passed. `python scripts/test_build_mods.py` checks the script against fake
+modules; CI runs it before the lanes start.
+
 ## Release Process
 
 1. Update version in `packages/minecraft-mod-mcp/package.json`

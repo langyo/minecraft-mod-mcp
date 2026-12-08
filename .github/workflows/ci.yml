@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Every lane below builds through scripts/build_mods.ps1; it is
+      # tested against fake modules before the lanes start.
+      - name: Test the build script
+        shell: pwsh
+        run: python scripts/test_build_mods.py
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -236,56 +242,28 @@ jobs:
         if: steps.select.outputs.count != '0'
         run: python scripts/wrapper_jars.py
 
+      # A module whose build fails is built once more, and the output of
+      # every failed attempt is kept for the artifact below. exit in a script
+      # file ends that script only, so its code ends the step from here.
       - name: Build mods
         if: steps.select.outputs.count != '0'
         shell: pwsh
         env:
           GRADLE_OPTS: "-Xmx8G"
         run: |
-          $ErrorActionPreference = "Stop"
-          $failedMods = @()
-          $mods = @(Get-Content selected-mods.txt | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+          ./scripts/build_mods.ps1 -ModsFile selected-mods.txt
+          exit $LASTEXITCODE
 
-          foreach ($mod in $mods) {
-            $modPath = "packages/mods/$mod"
-            Write-Host "`n========================================"
-            Write-Host "  Building: $modPath"
-            Write-Host "========================================"
-
-            Push-Location $modPath
-            try {
-              $gradleVer = if (Test-Path "gradle/wrapper/gradle-wrapper.properties") { (Get-Content "gradle/wrapper/gradle-wrapper.properties" | Select-String "distributionUrl" | Select-Object -First 1) -replace '.*gradle-', '' -replace '-bin.*', '' } else { "8.0" }
-              $majorVer = $gradleVer.Split('.')[0]
-              $extraArgs = if ([int]$majorVer -ge 5) { "--warning-mode=summary" } else { "" }
-              # Every lane builds with `build`, never bare `jar`: FG5/FG6
-              # (MC 1.17.1-1.20.4) wire their reobfJar task into the build
-              # lifecycle, so a bare `jar` ships official-mappings bytecode
-              # that dies on the SRG-named production runtime with
-              # NoSuchMethodError on the first MC call. `build` produces the
-              # reobfuscated jar in place in build/libs (same path the local
-              # build_all.py / local_release.py pipelines use).
-              $result = .\gradlew.bat clean build -x test --no-daemon --console=plain "-Dorg.gradle.jvmargs=-Xmx4G" $extraArgs 2>&1
-              if ($LASTEXITCODE -ne 0) {
-                $errFile = "build-error.log"
-                $result | Out-File -FilePath $errFile -Encoding UTF8
-                Write-Host "::error file=$modPath/$errFile::Build failed for $mod"
-                Write-Host $result
-                $failedMods += $mod
-              } else {
-                Write-Host "  [OK] $mod"
-              }
-            } catch {
-              Write-Host "::error::Exception building $mod : $_"
-              $failedMods += $mod
-            } finally {
-              Pop-Location
-            }
-          }
-
-          if ($failedMods.Count -gt 0) {
-            Write-Host "::error::Failed builds: $($failedMods -join ', ')"
-            exit 1
-          }
+      # Kept when a build fails twice, and when one passed only on the
+      # second attempt: that is the record of what is flaky.
+      - name: Upload build errors
+        if: always() && steps.select.outputs.count != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-errors-jdk${{ matrix.jdk }}
+          path: build-errors/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Collect JARs
         shell: pwsh
