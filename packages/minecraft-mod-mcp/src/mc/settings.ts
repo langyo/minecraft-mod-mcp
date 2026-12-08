@@ -130,8 +130,29 @@ export function loadConfig(): LauncherConfig {
   }
   const secrets = readSecretStore();
   let migrated = false;
-  config.accounts = config.accounts.map((a) => {
-    if (a.type !== "microsoft") return a;
+  // The UUID an older bridge stored for an offline account, and the offline
+  // UUID of its name that replaces it.
+  const renamed = new Map<string, string>();
+  const offlineUuids = new Set<string>();
+  const accounts: Account[] = [];
+  for (const a of config.accounts) {
+    if (a.type !== "microsoft") {
+      // An older bridge stored a UUID of its own for an offline account, one
+      // a game never plays under (see launchUuid). From here on the account
+      // has the offline UUID of its name, so it is listed, selected and
+      // found again under the UUID the game shows. An account of a name
+      // added again was a second entry of the same player: the first one
+      // is kept. Nothing is written to config.json for this; the next save
+      // writes the value.
+      const uuid = createOfflineUuid(a.username);
+      // A selection of a stored UUID goes to the first account that had it,
+      // as selectedAccount takes the first account of a UUID.
+      if (!renamed.has(a.uuid)) renamed.set(a.uuid, uuid);
+      if (offlineUuids.has(uuid)) continue;
+      offlineUuids.add(uuid);
+      accounts.push(uuid === a.uuid ? a : { ...a, uuid });
+      continue;
+    }
     // Tokens found in config.json are authoritative: they can only come from
     // the write-failure fallback of this version or an older build, both of
     // which wrote them later than the secrets file. Copy them over, then
@@ -144,8 +165,13 @@ export function loadConfig(): LauncherConfig {
       secrets[a.uuid] = { ...secrets[a.uuid], refresh_token: a.refresh_token };
     }
     const stored = secrets[a.uuid];
-    return { ...a, access_token: stored?.access_token || "", refresh_token: stored?.refresh_token || "" };
-  });
+    accounts.push({ ...a, access_token: stored?.access_token || "", refresh_token: stored?.refresh_token || "" });
+  }
+  config.accounts = accounts;
+  const selected = config.selected_account;
+  if (selected !== undefined && renamed.has(selected)) {
+    config.selected_account = renamed.get(selected);
+  }
   if (migrated) {
     try {
       writeSecretStore(secrets);
