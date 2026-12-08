@@ -48,7 +48,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "get_screen_buttons",
-    description: "List all interactive buttons on the current GUI screen with IDs, labels, bounds.",
+    description: "List the buttons of the current GUI screen with their labels and bounds. The ids field says whether they have numeric ids: only games up to 1.13.2 give them. On the others click by x and y, or by the index that enumerate_widgets gives.",
     inputSchema: z.object({}),
   },
   {
@@ -178,9 +178,9 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "click_button_id",
-    description: "Click a GUI button by its numeric ID. Requires control mode.",
+    description: "Click a GUI button by its numeric ID. Only games up to 1.13.2 give their buttons an ID; on the others this answers that the screen has no ids. Requires control mode.",
     inputSchema: z.object({
-      id: z.number().int().describe("Button ID from get_screen_buttons."),
+      id: z.number().int().describe("Button ID from get_screen_buttons. Exists only up to 1.13.2."),
     }),
     requiresControl: true,
   },

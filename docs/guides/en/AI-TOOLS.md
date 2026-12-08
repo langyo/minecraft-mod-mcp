@@ -150,7 +150,7 @@ flowchart LR
 
 ## Operating rules
 
-1. **Look before you click.** `get_screen_buttons` (or `enumerate_widgets`) lists every button with its ID and label; `click_button_id` beats pixel coordinates guessed from a screenshot.
+1. **Look before you click.** `get_screen_buttons` lists every button with its label and bounds, and `enumerate_widgets` gives each widget an index; click by that index or by the x and y of a button. `click_button_id` works only up to 1.13.2: buttons have no id from 1.14 on, and the tool says so there.
 
 2. **Input needs control mode.** Every tool marked *control* below fails until `enter_control_mode` succeeds, and `exit_control_mode` hands keyboard and mouse back to the user.
 

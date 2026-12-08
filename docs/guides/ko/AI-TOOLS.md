@@ -150,7 +150,7 @@ flowchart LR
 
 ## 운영 규칙
 
-1. **클릭 전에 살핀다.** `get_screen_buttons` (또는 `enumerate_widgets`)는 모든 버튼을 ID와 라벨과 함께 나열한다. 스크린샷에서 추측한 픽셀 좌표보다 `click_button_id`가 낫다.
+1. **클릭 전에 살핀다.** `get_screen_buttons`는 모든 버튼을 라벨과 위치와 함께 나열하고, `enumerate_widgets`는 각 위젯에 인덱스를 준다. 그 인덱스나 버튼의 x, y 좌표로 클릭하라. `click_button_id`는 1.13.2까지만 동작한다. 1.14부터 버튼에는 ID가 없으며, 도구는 그 사실을 알려 준다.
 
 2. **입력에는 제어 모드가 필요하다.** 아래에서 *제어*로 표시된 도구는 `enter_control_mode`가 성공할 때까지 실패하며, `exit_control_mode`는 키보드와 마우스를 사용자에게 돌려준다.
 
