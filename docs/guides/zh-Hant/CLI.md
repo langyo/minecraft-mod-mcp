@@ -87,6 +87,8 @@ minecraft-mod-mcp launch 1.21.11 --dry-run
 
 啟動專用的 Minecraft 伺服器。
 
+該命令會監看新伺服器十秒鐘。立即結束的伺服器會連同其輸出的最後幾行一起回報，命令以結束代碼 1 結束。已經啟動或仍在啟動中的伺服器會保持執行。
+
 ```bash
 minecraft-mod-mcp server <version> [options]
 ```
@@ -133,6 +135,8 @@ minecraft-mod-mcp server 1.21.11 --loader fabric --mod-jar ./path/to/mod.jar
 ### 一體化（伺服器 + 客戶端） — `serve`
 
 一條命令完成：安裝伺服器 + 啟動伺服器 + 啟動客戶端自動連接。
+
+伺服器日誌顯示伺服器就緒後才啟動客戶端。伺服器在此之前結束，或兩分鐘後仍未就緒，命令以結束代碼 1 結束，且不會啟動客戶端。
 
 ```bash
 minecraft-mod-mcp serve <version> [options]

@@ -87,6 +87,8 @@ minecraft-mod-mcp launch 1.21.11 --dry-run
 
 启动专用的 Minecraft 服务器。
 
+该命令会监视新服务器十秒钟。立即退出的服务器会连同其输出的最后几行一起报告，命令以退出码 1 结束。已经启动或仍在启动中的服务器会保持运行。
+
 ```bash
 minecraft-mod-mcp server <version> [options]
 ```
@@ -133,6 +135,8 @@ minecraft-mod-mcp server 1.21.11 --loader fabric --mod-jar ./path/to/mod.jar
 ### 一体化（服务器 + 客户端） — `serve`
 
 一条命令完成：安装服务器 + 启动服务器 + 启动客户端自动连接。
+
+服务器日志显示服务器就绪后才启动客户端。服务器在此之前退出，或两分钟后仍未就绪，命令以退出码 1 结束，且不会启动客户端。
 
 ```bash
 minecraft-mod-mcp serve <version> [options]

@@ -87,6 +87,8 @@ minecraft-mod-mcp launch 1.21.11 --dry-run
 
 専用 Minecraft サーバーを起動。
 
+このコマンドは新しいサーバーを 10 秒間監視します。すぐに終了したサーバーは出力の最後の行とともに報告され、コマンドは終了コード 1 で終わります。起動済み、またはまだ起動中のサーバーはそのまま実行が続けられます。
+
 ```bash
 minecraft-mod-mcp server <version> [options]
 ```
@@ -133,6 +135,8 @@ minecraft-mod-mcp server 1.21.11 --loader fabric --mod-jar ./path/to/mod.jar
 ### サーバー＋クライアント — `serve`
 
 ワンコマンドで：サーバーのインストール + サーバー起動 + クライアント起動（自動接続）。
+
+クライアントは、サーバーログにサーバーの起動完了が記録された後に起動します。サーバーがそれより前に終了した場合、または 2 分経っても起動しない場合、コマンドは終了コード 1 で終わり、クライアントは起動しません。
 
 ```bash
 minecraft-mod-mcp serve <version> [options]
