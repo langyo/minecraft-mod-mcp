@@ -84,7 +84,18 @@ just smoke 1.21.7
 
 # TypeScript unit tests
 cd packages/minecraft-mod-mcp && npm test
+
+# Check the common mod code offline, against stand-ins for the game classes
+python scripts/test_common_offline.py
 ```
+
+`python scripts/test_common_offline.py` compiles `packages/common` and runs
+`scripts/offline_common/OfflineCheck.java` against it. The stand-ins there
+carry the field and method names of the official mappings, of the Forge SRG
+names and of a production Fabric game, so that a name the common code looks
+a game up by is checked without a game. CI runs it in `Build Common`. It
+needs the Gson jar from the Gradle cache, which a build of the common module
+puts there.
 
 ### CI build scope
 
