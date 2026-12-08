@@ -191,3 +191,150 @@ describe("multi-instance discovery (issue #81 P1)", () => {
     });
   });
 });
+
+describe("offline accounts stored by an older bridge", () => {
+  // What an older bridge stored for "langyo" (37 characters), and the
+  // offline UUID of that name.
+  const STORED = "bdd5dd84-bdd5-9d84-df8e--1da480b8a2cc";
+  const OF_NAME = "a4870f0f-bf6e-3674-a66a-584bf736bd4e";
+
+  function storeConfig(accounts: unknown[], selected?: string): string {
+    mkdirSync(join(root, ".minecraft", "mcp_launcher"), { recursive: true });
+    const content = JSON.stringify({
+      accounts, selected_account: selected, width: 854, height: 480, fullscreen: false,
+      max_memory_mb: 2048, min_memory_mb: 512, download_source: "mojang", language: "en-US",
+    });
+    writeFileSync(join(root, ".minecraft", "mcp_launcher", "config.json"), content, "utf-8");
+    return content;
+  }
+
+  it("loads an offline account under the offline UUID of its name, with its selection", async () => {
+    const { loadConfig, selectedAccount, accountUuid, launchUuid } = await import("../src/mc/settings.js");
+    storeConfig([{ type: "offline", uuid: STORED, username: "langyo" }], STORED);
+
+    const config = loadConfig();
+
+    expect(config.accounts).toEqual([{ type: "offline", uuid: OF_NAME, username: "langyo" }]);
+    expect(config.selected_account).toBe(OF_NAME);
+    // Listed, selected and started under one UUID.
+    expect(accountUuid(selectedAccount(config)!)).toBe(OF_NAME);
+    expect(launchUuid(selectedAccount(config)!)).toBe(OF_NAME);
+  });
+
+  it("does not rewrite config.json to do so", async () => {
+    const { loadConfig } = await import("../src/mc/settings.js");
+    const content = storeConfig([{ type: "offline", uuid: STORED, username: "langyo" }], STORED);
+
+    loadConfig();
+
+    expect(readFileSync(join(root, ".minecraft", "mcp_launcher", "config.json"), "utf-8")).toBe(content);
+  });
+
+  it("keeps one account of a name that was added again under the UUID of its name", async () => {
+    const { loadConfig, selectedAccount } = await import("../src/mc/settings.js");
+    // Adding the name again used to make a second entry of the same player.
+    storeConfig([
+      { type: "offline", uuid: STORED, username: "langyo" },
+      { type: "offline", uuid: OF_NAME, username: "langyo" },
+    ], OF_NAME);
+
+    const config = loadConfig();
+
+    expect(config.accounts).toEqual([{ type: "offline", uuid: OF_NAME, username: "langyo" }]);
+    expect(selectedAccount(config)?.username).toBe("langyo");
+  });
+
+  it("keeps one account of a name an older bridge stored twice and the second one selected", async () => {
+    const { loadConfig, selectedAccount } = await import("../src/mc/settings.js");
+    // The UUID an older bridge made depended on the clock, so adding the
+    // name again under it stored a second entry with a second UUID.
+    storeConfig([
+      { type: "offline", uuid: "bdd5dd84-bdd5-9d84-df8e--1da480b8a2cc", username: "langyo" },
+      { type: "offline", uuid: "cdd5dd84-bdd5-9d84-df8e--1da480b8a2cc", username: "langyo" },
+    ], "cdd5dd84-bdd5-9d84-df8e--1da480b8a2cc");
+
+    const config = loadConfig();
+
+    expect(config.accounts).toEqual([{ type: "offline", uuid: OF_NAME, username: "langyo" }]);
+    expect(selectedAccount(config)?.username).toBe("langyo");
+  });
+
+  it("keeps a selection of a stored UUID two accounts shared on the first of them", async () => {
+    const { loadConfig, selectedAccount } = await import("../src/mc/settings.js");
+    // Only a config written by hand has two accounts under one UUID.
+    storeConfig([
+      { type: "offline", uuid: "u1", username: "first" },
+      { type: "offline", uuid: "u1", username: "second" },
+    ], "u1");
+
+    const config = loadConfig();
+
+    expect(selectedAccount(config)?.username).toBe("first");
+  });
+
+  it("keeps it on the first when that one is under the UUID of its name already", async () => {
+    const { loadConfig, selectedAccount } = await import("../src/mc/settings.js");
+    const { createOfflineUuid } = await import("../src/mc/auth.js");
+    const first = createOfflineUuid("first");
+    storeConfig([
+      { type: "offline", uuid: first, username: "first" },
+      { type: "offline", uuid: first, username: "second" },
+    ], first);
+
+    const config = loadConfig();
+
+    expect(selectedAccount(config)?.username).toBe("first");
+  });
+
+  it("adding the name again replaces the account instead of adding a second one", async () => {
+    const { loadConfig, addAccount } = await import("../src/mc/settings.js");
+    const { createOfflineUuid } = await import("../src/mc/auth.js");
+    storeConfig([{ type: "offline", uuid: STORED, username: "langyo" }], STORED);
+    const config = loadConfig();
+
+    addAccount(config, { type: "offline", uuid: createOfflineUuid("langyo"), username: "langyo" });
+
+    expect(config.accounts).toHaveLength(1);
+    expect(config.accounts[0]).toEqual({ type: "offline", uuid: OF_NAME, username: "langyo" });
+  });
+
+  it("writes the offline UUID of the name with the next save", async () => {
+    const { loadConfig, saveConfig } = await import("../src/mc/settings.js");
+    storeConfig([{ type: "offline", uuid: STORED, username: "langyo" }], STORED);
+    const config = loadConfig();
+
+    saveConfig(config);
+
+    const saved = JSON.parse(readFileSync(join(root, ".minecraft", "mcp_launcher", "config.json"), "utf-8"));
+    expect(saved.accounts).toEqual([{ type: "offline", uuid: OF_NAME, username: "langyo" }]);
+    expect(saved.selected_account).toBe(OF_NAME);
+  });
+
+  it("lists an offline account that has no name under the UUID a game starts it with", async () => {
+    const { loadConfig, accountUuid, launchUuid } = await import("../src/mc/settings.js");
+    // Only a config written by hand has one.
+    storeConfig([{ type: "offline", uuid: "u2" }]);
+
+    const config = loadConfig();
+
+    expect(config.accounts).toHaveLength(1);
+    expect(accountUuid(config.accounts[0]!)).not.toBe("u2");
+    expect(accountUuid(config.accounts[0]!)).toBe(launchUuid(config.accounts[0]!));
+  });
+
+  it("leaves a Microsoft account and its selection as they are", async () => {
+    const { loadConfig, selectedAccount } = await import("../src/mc/settings.js");
+    storeConfig([
+      { type: "offline", uuid: STORED, username: "langyo" },
+      { type: "microsoft", uuid: "069a79f4-44e9-4726-a5be-fca90e38aaf5", username: "Notch", access_token: "", refresh_token: "", not_after: 1 },
+    ], "069a79f4-44e9-4726-a5be-fca90e38aaf5");
+
+    const config = loadConfig();
+
+    expect(config.accounts.map((a) => [a.type, a.uuid, a.username])).toEqual([
+      ["offline", OF_NAME, "langyo"],
+      ["microsoft", "069a79f4-44e9-4726-a5be-fca90e38aaf5", "Notch"],
+    ]);
+    expect(selectedAccount(config)?.username).toBe("Notch");
+  });
+});

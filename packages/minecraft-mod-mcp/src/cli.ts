@@ -1148,6 +1148,9 @@ Client Options:
     extraJvmArgs: typeof values["jvm-args"] === "string" ? (values["jvm-args"] as string) : undefined,
     extraGameArgs: typeof values["server-game-args"] === "string" ? (values["server-game-args"] as string) : undefined,
     port: serverPort,
+  }).catch((err: Error) => {
+    console.error(`Server launch failed: ${err.message}`);
+    process.exit(1);
   });
   console.log(`  Server PID: ${srv.process.pid}, port: ${srv.port}`);
   console.log(`  Waiting for server to start...`);
