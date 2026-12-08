@@ -150,7 +150,7 @@ flowchart LR
 
 ## 运行规则
 
-1. **先看再点。** `get_screen_buttons`（或 `enumerate_widgets`）会列出每个按钮的 ID 和标签；`click_button_id` 比对着截图猜像素坐标可靠得多。
+1. **先看再点。** `get_screen_buttons` 列出每个按钮的标签和范围，`enumerate_widgets` 给每个控件一个索引；按索引或按钮的 x、y 坐标点击。`click_button_id` 只在 1.13.2 及以前可用：从 1.14 起按钮没有 ID，工具会直接说明。
 
 2. **输入需要控制模式。** 下文标有 *控制* 的工具，在 `enter_control_mode` 成功之前都会失败；`exit_control_mode` 会把键盘和鼠标交还给用户。
 
