@@ -726,7 +726,9 @@ async function runServer(args: string[]) {
   if (args.length === 0 || args[0] === "-h" || args[0] === "--help") {
     console.log(`Usage: minecraft-mod-mcp server <version> [options]
 
-Launch a standalone Minecraft server.
+Launch a standalone Minecraft server. The server goes on running after this
+command has ended; one that gives up within ten seconds of its start is
+reported instead, with the last lines of its output.
 
 Server Framework:
   --type <vanilla|spigot|craftbukkit|paper|forge|fabric|neoforge>  Server framework (default: ${SERVER.defaultType})
@@ -850,21 +852,26 @@ Resources:
     process.exit(1);
   });
 
-  srv.process.on("error", (err) => {
-    console.error(`Server launch failed: ${err.message}`);
-    process.exit(1);
-  });
-
   console.error(`  Server PID: ${srv.process.pid}`);
   console.error(`  Port: ${srv.port}`);
   console.error(`  Type: ${setup.serverType}`);
   console.error(`  Dir: ${srv.dir}`);
+
+  // A server that gives up at once (a Java option it does not know, a port
+  // it cannot bind) is reported here. One that is still starting after the
+  // grace period is left running, as before.
+  const { waitForServer, describeServerWait, printServerOutput } = await import("./mc/server.js");
+  const wait = await waitForServer(srv, SERVER.startGraceMs);
+  if (wait.status === "exited") {
+    console.error(`Server launch failed: ${describeServerWait(wait)}.`);
+    printServerOutput(srv);
+    process.exit(1);
+  }
+  if (wait.status === "ready") console.error(`  The server is up.`);
   console.error(`Server launched successfully.`);
 
-  // Detach the server child so this CLI process can exit. Without unref() the
-  // Node event loop keeps a handle on the child and the CLI hangs forever on
-  // Windows (where spawn uses detached:false above). The server keeps running
-  // detached, logging to <serverDir>/logs/latest.log.
+  // The launcher let go of the server process already, so that it survives
+  // this CLI process; it goes on logging to <serverDir>/logs/latest.log.
   srv.process.unref();
   process.exit(0);
 }
@@ -918,7 +925,7 @@ Options:
   });
 
   const versionArg = positionals[0];
-  const { getCompatPairs, installServer: installServerFn, launchServer: launchServerFn, waitForServer } = await import("./mc/server.js");
+  const { getCompatPairs, installServer: installServerFn, launchServer: launchServerFn, waitForServer, describeServerWait, printServerOutput } = await import("./mc/server.js");
 
   const allPairs = getCompatPairs(versionArg);
   if (allPairs.length === 0) {
@@ -998,17 +1005,22 @@ Options:
       const srv = await launchServerFn(setup, { maxMemoryMb: mem, port: GAME.defaultServerPort + i });
 
       if (!jsonOutput) console.log(`  Waiting for server (timeout ${timeoutMs / 1000}s)...`);
-      const ok = await waitForServer(setup.serverDir, timeoutMs);
+      const wait = await waitForServer(srv, timeoutMs);
       const duration = Date.now() - start;
 
-      if (ok) {
+      if (wait.status === "ready") {
         passCount++;
         if (!jsonOutput) console.log(`  PASS (${(duration / 1000).toFixed(1)}s)`);
         results.push({ clientLoader: pair.clientLoader, serverType: pair.serverType, status: "pass", duration_ms: duration, serverPid: srv.process.pid, port: srv.port });
       } else {
         failCount++;
-        if (!jsonOutput) console.log(`  FAIL: server did not start within timeout`);
-        results.push({ clientLoader: pair.clientLoader, serverType: pair.serverType, status: "fail", duration_ms: duration, error: "Server did not start within timeout" });
+        // A server that gave up is reported at once, with what it wrote.
+        const reason = describeServerWait(wait);
+        if (!jsonOutput) {
+          console.log(`  FAIL: ${reason}`);
+          printServerOutput(srv);
+        }
+        results.push({ clientLoader: pair.clientLoader, serverType: pair.serverType, status: "fail", duration_ms: duration, error: reason });
       }
 
       try { srv.process.kill(); } catch {}
@@ -1154,8 +1166,16 @@ Client Options:
   });
   console.log(`  Server PID: ${srv.process.pid}, port: ${srv.port}`);
   console.log(`  Waiting for server to start...`);
-  const { waitForServer } = await import("./mc/server.js");
-  await waitForServer(setup.serverDir);
+  const { waitForServer, describeServerWait, printServerOutput } = await import("./mc/server.js");
+  const wait = await waitForServer(srv);
+  if (wait.status !== "ready") {
+    // The client has nothing to connect to. A server that is still starting
+    // is left running, so that its log can be read.
+    const running = wait.status === "timeout" ? ` It is still running (pid ${srv.process.pid}, port ${srv.port}).` : "";
+    console.error(`\nServer failed: ${describeServerWait(wait)}.${running}`);
+    printServerOutput(srv);
+    process.exit(1);
+  }
 
   console.log(`\n[3/3] Launching client (auto-connect to localhost:${srv.port})...`);
   const launchArgs = [

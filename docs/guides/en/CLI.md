@@ -87,6 +87,8 @@ minecraft-mod-mcp launch 1.21.11 --dry-run
 
 Launch a dedicated Minecraft server.
 
+The command watches the new server for ten seconds. One that gives up at once is reported with the last lines of its output, and the command ends with exit code 1. One that is up, or still starting, is left running.
+
 ```bash
 minecraft-mod-mcp server <version> [options]
 ```
@@ -133,6 +135,8 @@ minecraft-mod-mcp server 1.21.11 --loader fabric --mod-jar ./path/to/mod.jar
 ### Serve (Server + Client) — `serve`
 
 One-command setup: install server + launch server + launch client auto-connected.
+
+The client is launched once the server log says that the server is up. A server that exits before that, or that is not up after two minutes, ends the command with exit code 1, and no client is launched.
 
 ```bash
 minecraft-mod-mcp serve <version> [options]

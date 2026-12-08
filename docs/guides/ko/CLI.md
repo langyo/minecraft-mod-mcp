@@ -87,6 +87,8 @@ minecraft-mod-mcp launch 1.21.11 --dry-run
 
 전용 Minecraft 서버를 실행합니다.
 
+이 명령어는 새 서버를 10초 동안 지켜봅니다. 곧바로 종료된 서버는 출력의 마지막 줄과 함께 보고되고, 명령어는 종료 코드 1로 끝납니다. 이미 실행 중이거나 아직 시작 중인 서버는 그대로 실행을 계속합니다.
+
 ```bash
 minecraft-mod-mcp server <version> [options]
 ```
@@ -133,6 +135,8 @@ minecraft-mod-mcp server 1.21.11 --loader fabric --mod-jar ./path/to/mod.jar
 ### 통합 (서버 + 클라이언트) — `serve`
 
 한 번의 명령어로: 서버 설치 + 서버 실행 + 클라이언트 실행 (자동 연결).
+
+클라이언트는 서버 로그에 서버가 실행되었음이 기록된 뒤에 시작됩니다. 서버가 그 전에 종료되거나 2분이 지나도 실행되지 않으면 명령어는 종료 코드 1로 끝나고 클라이언트는 시작되지 않습니다.
 
 ```bash
 minecraft-mod-mcp serve <version> [options]

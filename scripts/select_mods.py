@@ -25,6 +25,7 @@ SHARED_PREFIXES = (
     "gradle/",
     "scripts/modgen/",
     ".github/workflows/ci.yml",
+    "scripts/build_mods.ps1",
     "scripts/generate_mods.py",
     "scripts/version_config.py",
     "scripts/prepare_cache.py",

@@ -87,6 +87,8 @@ minecraft-mod-mcp launch 1.21.11 --dry-run
 
 Inicia un servidor Minecraft dedicado.
 
+El comando observa el servidor nuevo durante diez segundos. Si termina de inmediato, se informa con las últimas líneas de su salida y el comando acaba con el código de salida 1. Si ya está en marcha o sigue arrancando, se deja ejecutándose.
+
 ```bash
 minecraft-mod-mcp server <version> [options]
 ```
@@ -133,6 +135,8 @@ minecraft-mod-mcp server 1.21.11 --loader fabric --mod-jar ./path/to/mod.jar
 ### Todo en uno (servidor + cliente) — `serve`
 
 Un solo comando: instalar servidor + iniciar servidor + iniciar cliente (conexión automática).
+
+El cliente se inicia cuando el registro del servidor indica que está en marcha. Un servidor que termina antes, o que no está en marcha tras dos minutos, hace que el comando acabe con el código de salida 1 y no se inicia ningún cliente.
 
 ```bash
 minecraft-mod-mcp serve <version> [options]
