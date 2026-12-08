@@ -28,7 +28,7 @@ function discoverInBackground(mod: ModClient, timeout?: number): void {
       await mod.discover();
       log(`Found mod: ${status.version}-${status.loader} (pid ${status.pid}) on port ${status.port}`);
     } else {
-      log("No mod found. Background scanning every 5s...");
+      log(`No mod found. Background scanning every ${MCP.pollIntervalMs / 1000}s...`);
       const t = timeout || MCP.discoverTimeoutMs;
       const result = await mod.waitForConnection(t);
       if (result) {
