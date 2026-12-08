@@ -30,11 +30,12 @@ public final class ReflectionCache {
 
     // 26.2 moved the open screen and the method that replaces it from
     // Minecraft to its gui. The setter is looked up by name: the official one,
-    // and the Forge SRG ids of a production game, m_91152_ from 1.17 and
-    // func_147108_a before that (read from the 1.17.1 and 1.20.1 mapping
-    // files). A runtime with other names keeps failing at the same places as
-    // before.
-    private static final String[] SCREEN_SETTER_NAMES = {"setScreen", "displayGuiScreen", "func_147108_a", "m_91152_"};
+    // the Forge SRG ids of a production game, m_91152_ from 1.17 and
+    // func_147108_a before that, and method_1507 in a production Fabric game
+    // (read from the 1.17.1 and 1.20.1 Forge mapping files and the
+    // intermediary files of 1.14.4, 1.16.5, 1.17.1, 1.20.4 and 1.21.11).
+    // A runtime with other names keeps failing at the same places as before.
+    private static final String[] SCREEN_SETTER_NAMES = {"setScreen", "displayGuiScreen", "func_147108_a", "m_91152_", "method_1507"};
     private static final String[] SCREEN_GETTER_NAMES = {"screen", "currentScreen"};
     private static final Set<String> noScreenSetter = ConcurrentHashMap.newKeySet();
     private static volatile Field guiField;

@@ -205,6 +205,22 @@ public class OfflineCheck {
         public void m_91358_(boolean pause) { Presses.add(); }
     }
 
+    /**
+     * A game as a production Fabric game names it, with the setter of that
+     * naming too: the screen is field_1755 and the setter method_1507.
+     */
+    public static class GameFabricSetter {
+        public Object field_1755;
+        public void method_1507(Object screen) { field_1755 = screen; }
+    }
+
+    /** A game that names its screen setter with the user-visible names of a production game only. */
+    public static class GameFabricOnlySetter {
+        public Object screen;
+        public boolean set;
+        public void method_1507(Object screen) { this.screen = screen; set = true; }
+    }
+
     // A second boolean in each: with a single one the code takes that for the flag.
 
     public static class MouseOfficial {
@@ -375,6 +391,24 @@ public class OfflineCheck {
         equal("pause, Forge SRG names from 1.17.1 on: the world is found by its name",
                 "{\"paused\":true,\"method\":\"m_91358_\"}", PlayerWorldHelper.openPauseMenu(gameSrg17));
         equal("pause, Forge SRG names from 1.17.1 on: it was pressed once", 1, Presses.count - before);
+
+        // close_screen with the setter of a production Fabric game. The stand-in
+        // has no keyPressed, so the screen is closed through the setter only;
+        // the field it writes proves that the setter with that name was found.
+        GameFabricSetter setter = new GameFabricSetter();
+        setter.field_1755 = new Object();
+        equal("close_screen, production Fabric: the setter is found by its name",
+                "{\"screen_closed\":true,\"method\":\"method_1507(null)\",\"was\":\"Object\"}",
+                PlayerWorldHelper.closeScreen(setter));
+        equal("close_screen, production Fabric: the screen is null after the call", true, setter.field_1755 == null);
+
+        GameFabricOnlySetter only = new GameFabricOnlySetter();
+        only.screen = new Object();
+        equal("close_screen, production Fabric: the setter is called with null",
+                "{\"screen_closed\":true,\"method\":\"method_1507(null)\",\"was\":\"Object\"}",
+                PlayerWorldHelper.closeScreen(only));
+        equal("close_screen, production Fabric: the setter was called", true, only.set);
+        equal("close_screen, production Fabric: the screen field holds null now", true, only.screen == null);
 
         PauseOfficial outside = new PauseOfficial();
         outside.level = null;
