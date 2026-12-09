@@ -140,7 +140,7 @@ Pour un usage ponctuel, gardez la ligne dans son propre fichier et démarrez ave
 flowchart LR
     A["Hôte IA"] -- "MCP sur stdio" --> B["Pont minecraft-mod-mcp<br/>npx -y minecraft-mod-mcp"]
     B -- "HTTP sur 127.0.0.1<br/>/api/cmd · /api/screenshot · /api/status" --> C["Mod en jeu<br/>Forge · Fabric · NeoForge"]
-    C -- "réflexion" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "réflexion" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - Le pont trouve le jeu en interrogeant `/api/status` sur `127.0.0.1`, en descendant les ports **de 9876 à 9000**, chaque fois qu'il n'est pas connecté. Ne codez jamais un port en dur.

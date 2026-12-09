@@ -50,6 +50,7 @@ Minecraft Mod MCP 是一个**面向模组开发**的 AI 辅助工具。放入你
 |---------|:-----:|:------:|:--------:|
 | 26.2 | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.2-forge-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.2-fabric-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.2-neoforge-v0.4.3.jar) |
 | 26.3 | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.3-forge-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.3-fabric-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.3-neoforge-v0.4.3.jar) |
+| 26.4 | — | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.4-fabric-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.4-neoforge-v0.4.3.jar) |
 | 26.1.2 | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.1.2-forge-v0.4.3.jar) | — | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-26.1.2-neoforge-v0.4.3.jar) |
 | 1.21.11 | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-1.21.11-forge-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-1.21.11-fabric-v0.4.3.jar) | [⬇](https://github.com/langyo/minecraft-mod-mcp/releases/latest/download/minecraft-mcp-1.21.11-neoforge-v0.4.3.jar) |
 
@@ -66,7 +67,7 @@ Minecraft Mod MCP 是一个**面向模组开发**的 AI 辅助工具。放入你
 从 [GitHub Releases](https://github.com/langyo/minecraft-mod-mcp/releases) 下载 JAR 文件，放入你的 Minecraft `mods` 文件夹。
 
 - 需要 **Forge** / **Fabric** / **NeoForge**（见上方支持版本）
-- 兼容 Minecraft **1.7.2** 至 **26.3**
+- 兼容 Minecraft **1.7.2** 至 **26.4**
 
 ### 2. 安装 MCP 桥接
 
@@ -133,7 +134,7 @@ flowchart LR
     A["🧠 AI Tool<br/>(Claude Code, Cursor, etc.)<br/>.mcp.json → stdio"]
     B["🌉 minecraft-mod-mcp bridge<br/>(npm package via npx)<br/>speaks MCP over stdio"]
     C["🔌 Minecraft Mod MCP<br/>(in-game mod)<br/>HTTP + SSE server"]
-    D["🎮 Minecraft Client<br/>(1.7.2 – 26.3)"]
+    D["🎮 Minecraft Client<br/>(1.7.2 – 26.4)"]
 
     A <-- "MCP / stdio" --> B
     B -- "HTTP" --> C

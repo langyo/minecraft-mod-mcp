@@ -140,7 +140,7 @@ Para un uso puntual, guarda la fila en su propio archivo y arranca con `dsh web 
 flowchart LR
     A["Host de IA"] -- "MCP sobre stdio" --> B["puente minecraft-mod-mcp<br/>npx -y minecraft-mod-mcp"]
     B -- "HTTP en 127.0.0.1<br/>/api/cmd · /api/screenshot · /api/status" --> C["Mod dentro del juego<br/>Forge · Fabric · NeoForge"]
-    C -- "reflexión" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "reflexión" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - El puente encuentra el juego solicitando `/api/status` en `127.0.0.1`, puertos **del 9876 hacia abajo hasta el 9000**, cada vez que no está conectado. Nunca fijes un puerto en el código.

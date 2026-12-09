@@ -140,7 +140,7 @@ args = ["-y", "minecraft-mod-mcp"]
 flowchart LR
     A["AIホスト"] -- "stdio上のMCP" --> B["minecraft-mod-mcp ブリッジ<br/>npx -y minecraft-mod-mcp"]
     B -- "127.0.0.1 上のHTTP<br/>/api/cmd · /api/screenshot · /api/status" --> C["ゲーム内MOD<br/>Forge · Fabric · NeoForge"]
-    C -- "リフレクション" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "リフレクション" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - 接続していないときはいつでも、ブリッジは `127.0.0.1` 上の **9876から9000まで** の各ポートに `/api/status` を要求してゲームを探します。ポートをハードコードしないでください。

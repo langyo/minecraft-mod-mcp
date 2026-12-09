@@ -27,6 +27,9 @@ def _gradle_ver_for_fabric(mc):
     # follows the official example (9.5.1) — reuse the fg7 pin 9.6.1.
     if loom.startswith(("1.15", "1.16", "1.17")):
         return "9.6.1"
+    # loom 1.19 (MC 26.4): the official fabric-example-mod pairs it with 9.8.2.
+    if loom.startswith("1.19"):
+        return "9.8.2"
     return "8.10.2"
 
 

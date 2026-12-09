@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="mcpmod"
-version="0.4.42"
+version="0.4.43"
 displayName="ModDev MCP"
 description="WebSocket bridge for AI agent interaction"
 authors="langyo"
