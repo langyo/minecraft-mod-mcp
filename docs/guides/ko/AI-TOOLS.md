@@ -140,7 +140,7 @@ args = ["-y", "minecraft-mod-mcp"]
 flowchart LR
     A["AI 호스트"] -- "stdio 위의 MCP" --> B["minecraft-mod-mcp 브리지<br/>npx -y minecraft-mod-mcp"]
     B -- "127.0.0.1의 HTTP<br/>/api/cmd · /api/screenshot · /api/status" --> C["게임 내 모드<br/>Forge · Fabric · NeoForge"]
-    C -- "리플렉션" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "리플렉션" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - 브리지는 연결되어 있지 않을 때마다 `127.0.0.1`의 포트 **9876에서 9000까지 내려가며** `/api/status`를 요청해 게임을 찾는다. 포트를 하드코딩하지 않는다.

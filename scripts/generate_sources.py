@@ -105,7 +105,7 @@ def _overlay_renderer_java(draw):
 
 def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMatrixStack",
                         mouse="glfw", hud_click="poll", screen_expr="mc.screen", close_pause="",
-                        bus="annotated"):
+                        bus="annotated", event_mouse=True):
     """Build the overlay block for forge/neoforge 1.13+.
 
     ns:        "mf" (net.minecraftforge) or "neo" (net.neoforged.neoforge)
@@ -323,10 +323,21 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         screen_block = """
     @SUBSCRIBE
     public void onScreenRender(ScreenEventCls.Render.Pre event) {
-        renderScreenOverlay(SCREEN_ARG, event.getScreen(), (int) event.getMouseX(), (int) event.getMouseY());
+        RENDER_MOUSE_SRC
     }
 
 SCREEN_CLICKTAKE_OVER""".replace("SUBSCRIBE", subscribe) \
+        .replace("RENDER_MOUSE_SRC",
+                 # the template line above already carries the 8-space indent
+                 "renderScreenOverlay(SCREEN_ARG, event.getScreen(), (int) event.getMouseX(), (int) event.getMouseY());"
+                 if event_mouse else
+                 "// 26.4 dropped getMouseX/getMouseY from the render event\n"
+                 "        // (alongside vanilla's extractRenderState rework); the\n"
+                 "        // cursor comes off the mouse handler like everywhere else.\n"
+                 "        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();\n"
+                 "        renderScreenOverlay(SCREEN_ARG, event.getScreen(),\n"
+                 "                (int) mc.mouseHandler.getScaledXPos(mc.getWindow()),\n"
+                 "                (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));") \
         .replace("ScreenEventCls", screen_event) \
         .replace("SCREEN_ARG", screen_arg) \
         .replace("SCREEN_CLICK", screen_click.replace("SUBSCRIBE", subscribe).replace("ScreenEventCls", screen_event)) \
@@ -794,7 +805,10 @@ def _forge_modern_body(mc, loader):
         block, register = overlay_block_forge("neo", "gui", "screen", "neo_post", draw, False,
                                               mouse="handler",
                                               hud_click="input_event", screen_expr=screen_expr,
-                                              close_pause=_close_pause_block() if k >= (26, 2, 0) else "")
+                                              close_pause=_close_pause_block() if k >= (26, 2, 0) else "",
+                                              # 26.4: ScreenEvent.Render.Pre no longer
+                                              # carries getMouseX/getMouseY.
+                                              event_mouse=k < (26, 4, 0))
         return block, register
 
     if not nf and k >= (1, 20, 6):
@@ -809,7 +823,8 @@ def _forge_modern_body(mc, loader):
                                               hud_click="input_event",
                                               screen_expr="mc.gui.screen()" if k >= (26, 2, 0) else "mc.screen",
                                               close_pause=_close_pause_block() if k >= (26, 2, 0) else "",
-                                              bus=bus)
+                                              bus=bus,
+                                              event_mouse=k < (26, 4, 0))
         return block, register
 
     # Era selection for the HUD event + draw flavor. GuiGraphics only exists
@@ -1472,6 +1487,31 @@ PACK_MCMETA = """{
 }
 """
 
+# MC 26.x rejects a plain pack_format once the format exceeds 64: the mod
+# pack needs min_format/max_format instead (PR #108; without them the
+# failing metadata poisons the pack repository at world open). The values
+# are the game's own pack_version read off each release's embedded
+# version.json: min_format = pack_version.resource_major (what our pack
+# declares) and max_format = pack_version.data_major (the newest format the
+# game reads). Verified against the 26.1.2/26.2/26.3/26.4 client jars.
+PACK_MCMETA_26X = """{
+  "pack": {
+    "description": "ModDev MCP resources",
+    "min_format": __MIN_FORMAT__,
+    "max_format": __MAX_FORMAT__
+  }
+}
+"""
+
+# mc version -> (min_format, max_format), from each client jar's embedded
+# version.json ("pack_version": resource_major / data_major).
+PACK_FORMAT_RANGES = {
+    "26.1.2": (84, 101),
+    "26.2": (88, 107),
+    "26.3": (97, 121),
+    "26.4": (104, 129),
+}
+
 # (min_version, max_version, resource pack_format) — inclusive ranges, in
 # ascending order. mc_key("26.1.2") == (26, 1, 2), so 26.x needs its own rows.
 RESOURCE_PACK_FORMATS = [
@@ -1501,6 +1541,7 @@ RESOURCE_PACK_FORMATS = [
     ((26, 1, 0), (26, 1, 255), 84),
     ((26, 2, 0), (26, 2, 255), 88),
     ((26, 3, 0), (26, 3, 255), 97),
+    ((26, 4, 0), (26, 4, 255), 104),
 ]
 
 
@@ -1516,6 +1557,11 @@ def _resource_pack_format(mc):
 
 
 def _pack_mcmeta(mc):
+    if mc in PACK_FORMAT_RANGES:
+        lo, hi = PACK_FORMAT_RANGES[mc]
+        return (PACK_MCMETA_26X
+                .replace("__MIN_FORMAT__", str(lo))
+                .replace("__MAX_FORMAT__", str(hi)))
     return PACK_MCMETA.replace("__PACK_FORMAT__", str(_resource_pack_format(mc)))
 
 MODS_TOML = """modLoader="javafml"

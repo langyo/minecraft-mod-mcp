@@ -433,6 +433,7 @@ interface VersionRow {
 }
 
 const versions: VersionRow[] = [
+  { version: '26.4', supported: ['fabric', 'neoforge'] },
   { version: '26.3', supported: ['forge', 'fabric', 'neoforge'] },
   { version: '26.2', supported: ['forge', 'fabric', 'neoforge'] },
   { version: '26.1.2', supported: ['forge', 'neoforge'] },
