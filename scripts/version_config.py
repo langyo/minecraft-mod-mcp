@@ -164,6 +164,8 @@ ALL_VERSIONS = {
     # 2026-12-05 second sweep: the FG 2.1/2.2 Gradle pin moved to 2.14.1 and
     # get_fabric_loom was aligned with the checked-in projects (1.21.4-1.21.8
     # declare loom 1.5-SNAPSHOT, not 1.7).
+    # 2026-12-09 sweep: the 26.2 Forge pin moved to the recommended 65.1.7
+    # and the 26.3 Forge pin to the recommended 66.1.11.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -323,8 +325,8 @@ ALL_VERSIONS = {
     # MC 26.x ships unobfuscated (intermediary is a fixed "0.0.0"), so Fabric
     # needs no yarn mappings there — only a loader pin. fabric_unobfuscated
     # switches the generator to the no-mappings loom 1.17 template.
-    "26.2":   {"forge": "26.2-65.1.5",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.2",
-               "version_id": "26.2-forge-65.1.5",
+    "26.2":   {"forge": "26.2-65.1.7",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.2",
+               "version_id": "26.2-forge-65.1.7",
                # 26.2.0.90 carries the same HolderSet.contents visibility
                # change as 26.3, so it needs MDG >= 2.0.147 like 26.3.
                "neoforge": "26.2.0.95", "mdg": "2.0.147",
@@ -463,8 +465,15 @@ ALL_VERSIONS = {
     # Also fixed the fabric loom mapping gap: get_fabric_loom now returns
     # 1.14-SNAPSHOT for 1.21.9/1.21.10, matching their checked-in projects
     # (the mapping gap would have regenerated them down to loom 1.7).
-    "26.3":   {"forge": "26.3-66.1.9",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.3",
-               "version_id": "26.3-forge-66.1.9",
+    # 2026-12-09 sweep: the 26.2 Forge pin moved to the recommended 65.1.7
+    # (.6 fixes the missing forge config UI translation keys #10911, .7 adds
+    # an upscaler for resources too small to be mipmapped #10928) and the
+    # 26.3 Forge pin to the recommended 66.1.11 (.10 makes IForgeBlock@isBed
+    # treat straw beds as beds #10931, .11 fixes a placeholder syntax that
+    # discarded message arguments #10916). MC 26.4 (released 2026-12-08) is
+    # not part of this sweep.
+    "26.3":   {"forge": "26.3-66.1.11",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.3",
+               "version_id": "26.3-forge-66.1.11",
                "neoforge": "26.3.0.119", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
 }
