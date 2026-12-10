@@ -166,6 +166,9 @@ ALL_VERSIONS = {
     # declare loom 1.5-SNAPSHOT, not 1.7).
     # 2026-12-09 sweep: the 26.2 Forge pin moved to the recommended 65.1.7
     # and the 26.3 Forge pin to the recommended 66.1.11.
+    # 2026-12-11 sweep: MC 26.4 gained its Forge lane on 26.4-67.0.0 (the
+    # first 26.4 build Forge published) and the 26.4 NeoForge pin moved from
+    # 26.4.0.0-beta to 26.4.0.9-beta.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -476,17 +479,19 @@ ALL_VERSIONS = {
                "version_id": "26.3-forge-66.1.11",
                "neoforge": "26.3.0.119", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
-    # MC 26.4 released 2026-12-08 (Java 25, assets index 36). Forge has
-    # published NO 26.4 build yet, so like 1.21.2 this line carries no forge
-    # key and version_id takes the <mc>-neoforge-<version> shape; a Forge
-    # lane follows once upstream ships one. NeoForge's only 26.4 build is the
-    # beta 26.4.0.0-beta ("Port to 26.4", #3748) — the same beta-pin
-    # precedent as 26.3 on its 26.3.0.26-beta (PR #38); it still needs
-    # MDG >= 2.0.147. Fabric loader 0.20.1, unobfuscated MC 26.x era
-    # (intermediary fixed at 0.0.0, no yarn). 2026-12-09.
-    "26.4":                                                {"fg_era": "fg7",  "java": 25, "mappings": "official_26.4",
-               "version_id": "26.4-neoforge-26.4.0.0-beta",
-               "neoforge": "26.4.0.0-beta", "mdg": "2.0.147",
+    # MC 26.4 released 2026-12-08 (Java 25, assets index 36). Forge's first
+    # 26.4 build is 26.4-67.0.0 ("26.4 Update", published 2026-12-10): the
+    # line's Forge lane follows it, and version_id takes the
+    # <mc>-forge-<version> shape like every other line that ships Forge (it
+    # is also the id the installer writes into its version JSON). NeoForge's
+    # 26.4 line is still beta-only — it opened with the 26.4.0.0-beta "Port
+    # to 26.4" (#3748), and the pin tracks the newest build of the line, the
+    # same beta-pin precedent as 26.3 on its 26.3.0.26-beta (PR #38) — and it
+    # still needs MDG >= 2.0.147. Fabric loader 0.20.1, unobfuscated MC 26.x
+    # era (intermediary fixed at 0.0.0, no yarn). 2026-12-11.
+    "26.4":   {"forge": "26.4-67.0.0",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.4",
+               "version_id": "26.4-forge-67.0.0",
+               "neoforge": "26.4.0.9-beta", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
 }
 

@@ -110,6 +110,8 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
 
     ns:        "mf" (net.minecraftforge) or "neo" (net.neoforged.neoforge)
     hud:       "rgo" RenderGameOverlayEvent.Post | "gui" RenderGuiEvent.Post
+               | "hud" RenderHudEvent.Post (the RenderGuiEvent name from
+               NeoForge 26.4.0.9-beta on)
                | "gui_overlay" RenderGuiOverlayEvent.Post
                | "chat" CustomizeGuiOverlayEvent.Chat (Forge 1.20.6+)
     screen:    "screen" ScreenEvent.Render.Post/MouseButtonPressed/Init.Post
@@ -435,7 +437,11 @@ HUD_CLICK_CODE""".replace("RENDERER", renderer).replace("HUD_ARG", hud_arg).repl
         renderHudOverlay(event.getGuiGraphics());
     }""".replace("SUBSCRIBE", subscribe)
     else:
-        ev_cls = hud_cls + "RenderGuiEvent"
+        # NeoForge 26.4.0.9-beta renamed its HUD events (RenderGuiEvent,
+        # RenderGuiLayerEvent, CustomizeGuiOverlayEvent and
+        # RegisterGuiLayersEvent all became *Hud* / *HudOverlay* names)
+        # without changing their shape.
+        ev_cls = hud_cls + ("RenderHudEvent" if hud == "hud" else "RenderGuiEvent")
         hud_sub = """    @SUBSCRIBE
     public void onHudOverlay(EV_CLS.Post event) {
         renderHudOverlay(event.getGuiGraphics());
@@ -802,7 +808,9 @@ def _forge_modern_body(mc, loader):
         # handler and draws into the context the event hands over.
         draw = "ggx" if k >= (26, 1, 0) else "gge"
         screen_expr = "mc.gui.screen()" if k >= (26, 2, 0) else "mc.screen"
-        block, register = overlay_block_forge("neo", "gui", "screen", "neo_post", draw, False,
+        # 26.4.0.9-beta renamed RenderGuiEvent to RenderHudEvent.
+        hud = "hud" if k >= (26, 4, 0) else "gui"
+        block, register = overlay_block_forge("neo", hud, "screen", "neo_post", draw, False,
                                               mouse="handler",
                                               hud_click="input_event", screen_expr=screen_expr,
                                               close_pause=_close_pause_block() if k >= (26, 2, 0) else "",

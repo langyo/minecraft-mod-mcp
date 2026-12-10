@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "xyz.langyo.minecraft.mcp"
-version = "0.4.43"
+version = "0.4.44"
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
