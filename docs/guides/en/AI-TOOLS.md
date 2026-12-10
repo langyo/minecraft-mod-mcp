@@ -140,7 +140,7 @@ For a one-off, keep the row in its own file and start with `dsh web --patch <fil
 flowchart LR
     A["AI host"] -- "MCP over stdio" --> B["minecraft-mod-mcp bridge<br/>npx -y minecraft-mod-mcp"]
     B -- "HTTP on 127.0.0.1<br/>/api/cmd · /api/screenshot · /api/status" --> C["In-game mod<br/>Forge · Fabric · NeoForge"]
-    C -- "reflection" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "reflection" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - The bridge finds the game by requesting `/api/status` on `127.0.0.1`, ports **9876 down to 9000**, whenever it is not connected. Never hard-code a port.

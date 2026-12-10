@@ -140,7 +140,7 @@ args = ["-y", "minecraft-mod-mcp"]
 flowchart LR
     A["ИИ-хост"] -- "MCP поверх stdio" --> B["мост minecraft-mod-mcp<br/>npx -y minecraft-mod-mcp"]
     B -- "HTTP на 127.0.0.1<br/>/api/cmd · /api/screenshot · /api/status" --> C["Внутриигровой мод<br/>Forge · Fabric · NeoForge"]
-    C -- "рефлексия" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "рефлексия" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - Мост находит игру, опрашивая `/api/status` на `127.0.0.1` по портам **от 9876 вниз до 9000**, всякий раз, когда он не подключён. Никогда не зашивайте порт в код.

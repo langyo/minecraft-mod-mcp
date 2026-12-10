@@ -501,23 +501,33 @@
       "mdg": "2.0.141"
     },
     "26_2": {
-      "forge": "26.2-65.1.5",
+      "forge": "26.2-65.1.7",
       "fg_era": "fg7",
       "java": 25,
-      "version_id": "26.2-forge-65.1.5",
+      "version_id": "26.2-forge-65.1.7",
       "mappings": "official_26.2",
       "fabric_loader": "0.20.1",
       "neoforge": "26.2.0.95",
       "mdg": "2.0.147"
     },
     "26_3": {
-      "forge": "26.3-66.1.9",
+      "forge": "26.3-66.1.11",
       "fg_era": "fg7",
       "java": 25,
-      "version_id": "26.3-forge-66.1.9",
+      "version_id": "26.3-forge-66.1.11",
       "mappings": "official_26.3",
       "fabric_loader": "0.20.1",
       "neoforge": "26.3.0.119",
+      "mdg": "2.0.147"
+    },
+    "26_4": {
+      "forge": "",
+      "fg_era": "fg7",
+      "java": 25,
+      "version_id": "26.4-neoforge-26.4.0.0-beta",
+      "mappings": "official_26.4",
+      "fabric_loader": "0.20.1",
+      "neoforge": "26.4.0.0-beta",
       "mdg": "2.0.147"
     }
   },
@@ -575,7 +585,8 @@
     "1_21_11": "mc26",
     "26_1_2": "mc26",
     "26_2": "mc26",
-    "26_3": "mc26"
+    "26_3": "mc26",
+    "26_4": "mc26"
   },
   "fabric_loom": {
     "1.7.2": "1.7-SNAPSHOT",
@@ -631,7 +642,8 @@
     "1.21.11": "1.14-SNAPSHOT",
     "26.1.2": "1.7-SNAPSHOT",
     "26.2": "1.17-SNAPSHOT",
-    "26.3": "1.17-SNAPSHOT"
+    "26.3": "1.17-SNAPSHOT",
+    "26.4": "1.19.7"
   },
   "neoforge_gradle": {
     "mdg_2_0_prefix": "2.0",

@@ -164,6 +164,15 @@ def resolve_java_home(mc, info, loader="forge"):
         return get_jdk_home(8)
     if loader == "fabric":
         java_ver = info.get("java", 17)
+        # MC 26.4 needs loom 1.19.7, whose Gradle module metadata demands a
+        # Java 25 build JVM ("Dependency requires at least JVM runtime
+        # version 25"), so from Java 25 on the version's own JDK leads — the
+        # JVM CI's JDK 25 lane already builds these lanes on. Lanes on an
+        # older Java keep the JDK 21 preference below.
+        if java_ver >= 25:
+            jdk25 = get_jdk_home(25)
+            if jdk25:
+                return jdk25
         if java_ver in (21, 25):
             jdk21 = get_jdk_home(21)
             if jdk21:

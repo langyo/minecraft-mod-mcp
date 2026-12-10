@@ -374,7 +374,7 @@ _DATA_VERSIONS = {
     # 26.2/26.3 see our save as an ancient world: the upgrade ran but the
     # opened result failed to parse, stalling the join before the player
     # ever spawned (invisible on 26.1.2, whose guess happened to be right).
-    "26.1.2": 4790, "26.2": 4903, "26.3": 5023,
+    "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
 }
 
 

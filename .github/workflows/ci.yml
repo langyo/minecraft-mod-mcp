@@ -189,6 +189,8 @@ jobs:
               26.3/forge
               26.3/neoforge
               26.3/fabric
+              26.4/neoforge
+              26.4/fabric
     steps:
       - uses: actions/checkout@v7
 
@@ -396,6 +398,16 @@ jobs:
           - { mc_ver: "26.3",    loader: "forge",    jdk: "25" }
           - { mc_ver: "26.3",    loader: "neoforge", jdk: "25" }
           - { mc_ver: "26.3",    loader: "fabric",   jdk: "25" }
+          # 26.4 omitted: it creates its window through Render Pearl's own
+          # SDL3 path instead of borrowing FML's/GLFW's context like 26.3, and
+          # under Xvfb/llvmpipe both backends fail ("No Vulkan capable
+          # devices" - lavapipe is skipped as a CPU device - then "Couldn't
+          # find matching GLX visual"), so the game never enters the world.
+          # The lanes run green on a real display (see the 26.4 PR); restore
+          # them once the runner offers a software Vulkan device or a GLX
+          # visual SDL3 accepts.
+          # - { mc_ver: "26.4",    loader: "neoforge", jdk: "25" }
+          # - { mc_ver: "26.4",    loader: "fabric",   jdk: "25" }
     steps:
       - uses: actions/checkout@v7
       - name: Download all mod JARs

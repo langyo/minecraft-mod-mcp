@@ -73,7 +73,8 @@ function extractNatives(libraries: Library[], nDir: string): void {
   }
 }
 
-function extractNativeJar(jarPath: string, outDir: string): void {
+// Exported for tests/launchNatives.test.ts.
+export function extractNativeJar(jarPath: string, outDir: string): void {
   const buf = readFileSync(jarPath);
 
   let endPos = -1;
@@ -95,6 +96,12 @@ function extractNativeJar(jarPath: string, outDir: string): void {
     const nameLen = buf.readUInt16LE(pos + 28);
     const extraLen = buf.readUInt16LE(pos + 30);
     const commentLen = buf.readUInt16LE(pos + 32);
+    // Central directory sizes/method: always present, even for entries
+    // written in streaming mode (data descriptors), where the local header
+    // leaves them zeroed.
+    const cdFlags = buf.readUInt16LE(pos + 8);
+    const cdMethod = buf.readUInt16LE(pos + 10);
+    const cdCSize = buf.readUInt32LE(pos + 20);
     const localOffset = buf.readUInt32LE(pos + 42);
     const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString("utf-8");
     pos += 46 + nameLen + extraLen + commentLen;
@@ -111,12 +118,18 @@ function extractNativeJar(jarPath: string, outDir: string): void {
     const lExtraLen = buf.readUInt16LE(localOffset + 28);
     const lMethod = buf.readUInt16LE(localOffset + 8);
     const lCSize = buf.readUInt32LE(localOffset + 18);
+    // jtracy 1.14.42 (MC 26.4's JVM tracer) ships its natives jar in
+    // streaming mode: local header csize = 0, real sizes follow the data in
+    // a data descriptor. Inflate the central-directory size then, or the
+    // empty slice dies with Z_BUF_ERROR.
+    const method = lCSize === 0 && (cdFlags & 0x8) !== 0 ? cdMethod : lMethod;
+    const csize = lCSize === 0 && (cdFlags & 0x8) !== 0 ? cdCSize : lCSize;
     const dataStart = localOffset + 30 + lNameLen + lExtraLen;
 
-    if (lMethod === 0) {
-      writeFileSync(outPath, buf.subarray(dataStart, dataStart + lCSize));
-    } else if (lMethod === 8) {
-      const compressed = buf.subarray(dataStart, dataStart + lCSize);
+    if (method === 0) {
+      writeFileSync(outPath, buf.subarray(dataStart, dataStart + csize));
+    } else if (method === 8) {
+      const compressed = buf.subarray(dataStart, dataStart + csize);
       const decompressed = inflateRawSync(compressed);
       writeFileSync(outPath, decompressed);
     }

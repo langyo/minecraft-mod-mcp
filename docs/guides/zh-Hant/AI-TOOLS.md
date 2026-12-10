@@ -140,7 +140,7 @@ args = ["-y", "minecraft-mod-mcp"]
 flowchart LR
     A["AI 工具"] -- "透過 stdio 的 MCP" --> B["minecraft-mod-mcp 橋接器<br/>npx -y minecraft-mod-mcp"]
     B -- "127.0.0.1 上的 HTTP<br/>/api/cmd · /api/screenshot · /api/status" --> C["遊戲內模組<br/>Forge · Fabric · NeoForge"]
-    C -- "反射" --> D["Minecraft 1.7.2 – 26.3"]
+    C -- "反射" --> D["Minecraft 1.7.2 – 26.4"]
 ```
 
 - 橋接器未連線時，會在 `127.0.0.1` 上從連接埠 **9876 一路往下試到 9000**，逐一請求 `/api/status` 來尋找遊戲。絕不要把連接埠寫死。

@@ -39,7 +39,7 @@ minecraft-mcp/
 ├── packages/
 │   ├── common/                  # Shared Java library (HTTP server, reflection, input injection)
 │   │   └── src/main/java/xyz/langyo/minecraft/mcp/common/
-│   ├── mods/<version>/          # Per-version mod entry points (1.7.2 – 26.3)
+│   ├── mods/<version>/          # Per-version mod entry points (1.7.2 – 26.4)
 │   └── minecraft-mod-mcp/       # TypeScript MCP bridge (npm package)
 │       └── src/                 # MCP server, port discovery, transport handlers
 ├── scripts/                     # Python build/test/launch scripts
@@ -72,7 +72,7 @@ python scripts/check_docs_site.py _site
 ## How It Works
 
 1. The Java mod runs an HTTP server on port 9876 inside Minecraft
-2. Java reflection handles cross-version compatibility (same code works for 1.7.2 through 26.3)
+2. Java reflection handles cross-version compatibility (same code works for 1.7.2 through 26.4)
 3. The TypeScript MCP bridge discovers the mod on localhost and exposes MCP tools
 4. AI tools connect to the MCP bridge over stdio
 
