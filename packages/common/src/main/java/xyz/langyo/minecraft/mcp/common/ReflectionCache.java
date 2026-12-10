@@ -224,6 +224,7 @@ public final class ReflectionCache {
     }
 
     private static boolean isScreenType(Class<?> clazz) {
+        if (isScreenHolderType(clazz)) return false;
         boolean hasRender = false;
         boolean hasBoolReturn = false;
         boolean hasVoidReturn = false;
@@ -576,10 +577,7 @@ public final class ReflectionCache {
                         || cand.getType().getName().startsWith("java.")) continue;
                 cand.setAccessible(true);
                 Object v = cand.get(mc);
-                // Several vanilla screens can replace themselves; a screen is
-                // not the object that owns the open one.
-                if (v != null && v != mc && !isScreenInstance(v)
-                        && findScreenSetter(v.getClass(), SCREEN_SETTER_NAMES) != null) {
+                if (v != null && v != mc && isScreenHolderType(v.getClass())) {
                     guiField = cand;
                     ReflectionHelper.dbg("gui screen holder: field " + cand.getName() + " type " + cand.getType().getName());
                     return v;
@@ -613,6 +611,27 @@ public final class ReflectionCache {
         return null;
     }
 
+    /** True when the class is a kind of the screen base class, by the names the runtimes give it. */
+    static boolean isScreenKind(Class<?> clazz) {
+        for (Class<?> cur = clazz; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            String n = cur.getName();
+            // Mojang names, the legacy MCP name and Fabric's intermediary id.
+            if (n.equals("net.minecraft.client.gui.screens.Screen") || n.equals("net.minecraft.client.gui.GuiScreen")
+                    || n.equals("net.minecraft.class_437")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The class of the object that owns the open screen without being a screen:
+     * Minecraft up to 26.1, its gui from 26.2. The shape tests take such an
+     * object for a screen when it renders like one: the gui of Forge 26.4
+     * inherits drawScreen(X, int, int, float) from Forge's ForgeLayerInstance.
+     */
+    private static boolean isScreenHolderType(Class<?> clazz) {
+        return !isScreenKind(clazz) && findScreenSetter(clazz, SCREEN_SETTER_NAMES) != null;
+    }
+
     static boolean isScreenInstancePublic(Object obj) {
         Class<?> clazz = obj.getClass();
         Class<?> cur = clazz;
@@ -626,6 +645,7 @@ public final class ReflectionCache {
     private static boolean isScreenInstance(Object obj) {
         try {
             Class<?> clazz = obj.getClass();
+            if (isScreenHolderType(clazz)) return false;
             for (Method m : getAllMethods(clazz)) {
                 Class<?>[] pts = m.getParameterTypes();
                 if (pts.length == 4 && !pts[0].isPrimitive() && pts[0].getName().startsWith("net.minecraft.")
