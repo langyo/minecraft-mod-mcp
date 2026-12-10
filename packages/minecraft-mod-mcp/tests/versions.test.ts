@@ -204,6 +204,19 @@ describe("isPinnedLoaderVersion", () => {
     expect(isPinnedLoaderVersion("fabric-loader-0.19.5-26.4", "26.4", info264, "fabric")).toBe(false);
   });
 
+  it("does not take the beta of the same number for a final build", async () => {
+    const { data, getVersion, isPinnedLoaderVersion } = await load();
+    const info = getVersion(data, "1.21.4");
+    const info264 = getVersion(data, "26.4");
+    if (!info || !info264) throw new Error("no table entry for 1.21.4 or 26.4");
+    const final = { ...info, neoforge: "21.4.0" };
+    expect(isPinnedLoaderVersion("neoforge-21.4.0-beta", "1.21.4", final, "neoforge")).toBe(false);
+    expect(isPinnedLoaderVersion("neoforge-21.4.0", "1.21.4", final, "neoforge")).toBe(true);
+    // The hyphen that starts the game version still ends the build.
+    expect(isPinnedLoaderVersion("fabric-loader-0.20.1-beta-26.4", "26.4", info264, "fabric")).toBe(false);
+    expect(isPinnedLoaderVersion("fabric-loader-0.20.1-26.4", "26.4", info264, "fabric")).toBe(true);
+  });
+
   it("is false for a lane the version does not have", async () => {
     const { data, getVersion, isPinnedLoaderVersion, pinnedLoaderVersion } = await load();
     const info = getVersion(data, "1.21.2");

@@ -183,9 +183,12 @@ export function isPinnedLoaderVersion(versionId: string, mc: string, info: Versi
 // "neoforge-26.4.0.9-beta", "67.0.0" in "26.4-forge-67.0.0", "10.12.1.1109"
 // in "1.7.2-Forge10.12.1.1109". The build has to stand on its own, so a
 // longer number is another build: "66.0.1" does not match "26.3-forge-66.0.10".
+// So is a suffix: "21.4.0" does not match "neoforge-21.4.0-beta". A hyphen
+// may still follow when it starts the game version, as in
+// "fabric-loader-0.20.1-26.4".
 function namesLoaderVersion(versionId: string, build: string): boolean {
   const literal = build.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^0-9.])${literal}([^0-9a-z.]|$)`, "i").test(versionId);
+  return new RegExp(`(^|[^0-9.])${literal}([^0-9a-z.|-]|-(?![a-z])|$)`, "i").test(versionId);
 }
 
 function versionJsonMatchesLoader(vj: VersionJson, loader: Loader): boolean {
