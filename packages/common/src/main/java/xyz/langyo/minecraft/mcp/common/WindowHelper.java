@@ -7,11 +7,23 @@ import java.lang.reflect.Modifier;
 public final class WindowHelper {
 
     private static long cachedWindowHandle = 0;
+    // Whether that handle came from an accessor the mappings name, as
+    // opposed to the shape scan of last resort. Only a trusted one is read
+    // through outside control mode (issue #101).
+    private static volatile boolean handleTrusted = false;
 
     private WindowHelper() {}
 
     public static void setCachedWindowHandle(long handle) {
-        if (handle != 0) cachedWindowHandle = handle;
+        if (handle != 0) {
+            cachedWindowHandle = handle;
+            handleTrusted = true;
+        }
+    }
+
+    /** True when the window handle was read through a named accessor. */
+    public static boolean isHandleTrusted() {
+        return handleTrusted;
     }
 
     public static long getWindowHandle(Object mc) {
@@ -160,14 +172,17 @@ public final class WindowHelper {
                 Object result = window.getClass().getMethod(methodName).invoke(window);
                 if (result instanceof Number) {
                     trusted = true;
-                    if (((Number) result).longValue() != 0) return ((Number) result).longValue();
+                    if (((Number) result).longValue() != 0) {
+                        handleTrusted = true;
+                        return ((Number) result).longValue();
+                    }
                 }
             } catch (Exception ignored) {}
         }
         for (Field f : ReflectionCache.getAllFields(window.getClass())) {
             String fn = f.getName();
             if (f.getType() == long.class && (fn.equals("window") || fn.equals("field_5187") || fn.equals("f_85349_") || fn.equals("field_198119_f"))) {
-                try { f.setAccessible(true); long val = f.getLong(window); trusted = true; if (val != 0) return val; } catch (Exception ignored) {}
+                try { f.setAccessible(true); long val = f.getLong(window); trusted = true; if (val != 0) { handleTrusted = true; return val; } } catch (Exception ignored) {}
             }
         }
         // A trusted accessor that exists but still reads 0 means the window

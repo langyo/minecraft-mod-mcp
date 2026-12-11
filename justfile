@@ -203,6 +203,12 @@ mcp-build:
 mcp-lint:
     cd {{ mcp }} && npm run lint
 
+# Test the cursor guard of the common module against the GLFW, SDL and
+# LWJGL2 fakes, and against the GLFW fake under the SRG ids of two Forge
+# eras (no game is started)
+common-test:
+    python scripts/test_cursor_guard.py
+
 # Run MCP bridge CLI
 mcp-cli *ARGS:
     node {{ mcp }}/dist/cli.js {{ ARGS }}

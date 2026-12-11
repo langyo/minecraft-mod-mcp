@@ -572,7 +572,7 @@ public class McpMessageHandler {
         final CountDownLatch latch = new CountDownLatch(1);
         final String[] result = {""};
         ReflectedInputHandler.executeOnRenderThread(() -> {
-            try { result[0] = ReflectionHelper.closeScreen(ReflectionHelper.getMinecraftInstance()); }
+            try { result[0] = ControlModeHelper.closeScreenAsAgent(ReflectionHelper.getMinecraftInstance()); }
             catch (Exception e) { result[0] = "{\"error\":\"" + e.getMessage() + "\"}"; }
             latch.countDown();
         });

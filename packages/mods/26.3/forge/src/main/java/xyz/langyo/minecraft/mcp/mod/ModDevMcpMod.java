@@ -126,13 +126,13 @@ public class ModDevMcpMod {
     }
 
     public boolean onScreenClick(net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre event) {
-        return event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY());
+        return event.getButton() == xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton() && clickOverlay((int) event.getMouseX(), (int) event.getMouseY());
     }
     public void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent.Post event) {
         tickOverlay();
     }
     public boolean onInputMouseButton(net.minecraftforge.client.event.InputEvent.MouseButton.Pre event) {
-        return event.getButton() == 0 && event.getAction() == 1 && hudClick();
+        return event.getButton() == xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton() && event.getAction() == 1 && hudClick();
     }
 
 }

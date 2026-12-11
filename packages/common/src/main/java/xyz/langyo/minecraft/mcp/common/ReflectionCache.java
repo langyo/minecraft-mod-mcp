@@ -747,7 +747,11 @@ public final class ReflectionCache {
             if (!isOldSig && !isNewSig) continue;
             String name = m.getName();
             if (name.equals("mouseButton")) return m;
-            if (name.equals("onPress") && exactMatch == null) exactMatch = m;
+            // onButton is the press callback by name on 26.2 and on 26.4
+            // (javap of both). It used to be taken through the fallback below:
+            // whichever method of the callback's shape reflection handed out
+            // first, lambdas of other callbacks included.
+            if ((name.equals("onPress") || name.equals("onButton")) && exactMatch == null) exactMatch = m;
             if (!name.startsWith("lambda$") && (name.contains("mouseButton") || name.contains("onMouse")) && namedMatch == null) namedMatch = m;
             if (fallback == null) fallback = m;
         }
@@ -757,7 +761,11 @@ public final class ReflectionCache {
     }
 
     static Object getMouseHandler(Object mc) {
-        for (String name : new String[]{"mouseHandler", "mouse"}) {
+        // field_71417_B is the SRG id the Forge builds keep from 1.8 to
+        // 1.16.4 (read from the tables of 1.8.9, of 1.12.2, of 1.13.2 and of
+        // every version from 1.14.4 to 1.16.4), f_91067_ the one they keep
+        // from 1.16.5 to 1.20.4.
+        for (String name : new String[]{"mouseHandler", "mouse", "field_71417_B", "f_91067_"}) {
             try { return mc.getClass().getField(name).get(mc); } catch (Exception ignored) {}
             try { return mc.getClass().getDeclaredField(name).get(mc); } catch (Exception ignored) {}
         }
