@@ -30,11 +30,12 @@ public final class ReflectionCache {
 
     // 26.2 moved the open screen and the method that replaces it from
     // Minecraft to its gui. The setter is looked up by name: the official one,
-    // and the Forge SRG ids of a production game, m_91152_ from 1.17 and
-    // func_147108_a before that (read from the 1.17.1 and 1.20.1 mapping
-    // files). A runtime with other names keeps failing at the same places as
-    // before.
-    private static final String[] SCREEN_SETTER_NAMES = {"setScreen", "displayGuiScreen", "func_147108_a", "m_91152_"};
+    // the Forge SRG ids of a production game, m_91152_ from 1.17 and
+    // func_147108_a before that, and method_1507 in a production Fabric game
+    // (read from the 1.17.1 and 1.20.1 Forge mapping files and the
+    // intermediary files of 1.14.4, 1.16.5, 1.17.1, 1.20.4 and 1.21.11).
+    // A runtime with other names keeps failing at the same places as before.
+    private static final String[] SCREEN_SETTER_NAMES = {"setScreen", "displayGuiScreen", "func_147108_a", "m_91152_", "method_1507"};
     private static final String[] SCREEN_GETTER_NAMES = {"screen", "currentScreen"};
     private static final Set<String> noScreenSetter = ConcurrentHashMap.newKeySet();
     private static volatile Field guiField;
@@ -448,8 +449,10 @@ public final class ReflectionCache {
         for (Field f : getAllFields(mc.getClass())) {
             String n = f.getName();
             // field_71441_e = theWorld in 1.12.2 and world in 1.13-1.16 SRG,
-            // f_91073_ = level in the renumbered 1.17+ SRG ids (issue #100)
-            if (n.equals("theWorld") || n.equals("field_71441_f") || n.equals("field_71441_e") || n.equals("level") || n.equals("world") || n.equals("f_91073_")) {
+            // f_91073_ = level in the renumbered 1.17+ SRG ids (issue #100),
+            // field_1687 = world in a production Fabric game
+            if (n.equals("theWorld") || n.equals("field_71441_f") || n.equals("field_71441_e") || n.equals("level") || n.equals("world") || n.equals("f_91073_")
+                    || n.equals("field_1687")) {
                 try { f.setAccessible(true); Object v = f.get(mc); if (v != null) return v; } catch (Exception ignored) {}
             }
         }
@@ -480,7 +483,10 @@ public final class ReflectionCache {
     static Object getCurrentScreen(Object mc) throws Exception {
         for (Field f : getAllFields(mc.getClass())) {
             String n = f.getName();
-            if (n.equals("currentScreen") || n.equals("screen") || n.equals("field_71462_r") || n.equals("field_175283_aN")) {
+            // field_71462_r is the screen in the SRG names up to 1.16.5,
+            // f_91080_ from 1.17.1 on, and field_1755 in a production Fabric game.
+            if (n.equals("currentScreen") || n.equals("screen") || n.equals("field_71462_r") || n.equals("field_175283_aN")
+                    || n.equals("f_91080_") || n.equals("field_1755")) {
                 try { f.setAccessible(true); return f.get(mc); } catch (Exception ignored) {}
             }
         }

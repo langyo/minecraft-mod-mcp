@@ -791,20 +791,19 @@ public final class ScreenInteractionHelper {
         try {
             Object screen = getCurrentScreen(mc);
             if (screen == null) return "{\"error\":\"no screen\"}";
-            StringBuilder sb = new StringBuilder("{\"screen\":\"" + screen.getClass().getSimpleName() + "\",\"buttons\":[");
+            StringBuilder sb = new StringBuilder();
             // A screen of 1.13 and later keeps its widgets in two of these lists
             // (children and renderables, called drawables in Yarn; buttons and
             // children before 1.17 in the official names), so a widget is listed
             // once, from the first list that has it.
             java.util.Set<Object> listed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             boolean first = true;
+            // Whether one of the widgets has a numeric id. Only the buttons up
+            // to 1.13.2 have one, so click_button_id cannot be used on the others.
+            boolean withIds = false;
             for (Field f : ReflectionCache.getAllFields(screen.getClass())) {
                 String fn = f.getName();
-                // field_22786 and f_96540_ are the children list of a production
-                // Fabric game and of the Forge SRG names; field_146292_n and
-                // field_22791 are the buttons of the screens before 1.17 there.
-                if (fn.equals("buttonList") || fn.equals("buttons") || fn.equals("field_146292_n") || fn.equals("field_22791")
-                        || fn.equals("children") || fn.equals("field_22786") || fn.equals("f_96540_") || fn.equals("renderables") || fn.contains("button")) {
+                if (isWidgetListName(fn)) {
                     try {
                         f.setAccessible(true);
                         Object list = f.get(screen);
@@ -812,7 +811,9 @@ public final class ScreenInteractionHelper {
                             for (Object btn : (java.util.List<?>) list) {
                                 if (!listed.add(btn)) continue;
                                 if (first) first = false; else sb.append(",");
-                                int id = 0, x = 0, y = 0, w = 0, h = 0;
+                                Integer id = widgetId(btn);
+                                if (id != null) withIds = true;
+                                int x = 0, y = 0, w = 0, h = 0;
                                 String label = "";
                                 Class<?> bc = btn.getClass();
                                 java.util.List<Field> intFields = new java.util.ArrayList<>();
@@ -825,13 +826,15 @@ public final class ScreenInteractionHelper {
                                     String bfn = bf.getName();
                                     bf.setAccessible(true);
                                     try {
-                                        // The ids are x, y, width and height of a widget in the
-                                        // Forge SRG names and in a production Fabric game.
-                                        if (bfn.equals("id") || bfn.contains("146127") || bfn.endsWith("_k")) id = bf.getInt(btn);
-                                        else if (bfn.equals("x") || bfn.equals("f_93620_") || bfn.equals("field_22760") || bfn.contains("146120") || bfn.endsWith("_f")) x = bf.getInt(btn);
-                                        else if (bfn.equals("y") || bfn.equals("f_93621_") || bfn.equals("field_22761") || (bfn.contains("121") && !bfn.contains("146")) || bfn.endsWith("_g")) y = bf.getInt(btn);
-                                        else if (bfn.equals("width") || bfn.equals("f_93618_") || bfn.equals("field_22758") || bfn.contains("146118") || bfn.endsWith("_e")) w = bf.getInt(btn);
-                                        else if (bfn.equals("height") || bfn.equals("f_93619_") || bfn.equals("field_22759") || bfn.contains("119") && !bfn.contains("146") || bfn.endsWith("_h")) h = bf.getInt(btn);
+                                        // x, y, width and height of a widget: f_93620_, f_93621_,
+                                        // f_93618_ and f_93619_ in the Forge SRG names from 1.17.1
+                                        // on, field_230690_l_, field_230691_m_, field_230688_j_ and
+                                        // field_230689_k_ in those of 1.16, and field_22760 to
+                                        // field_22758 in a production Fabric game.
+                                        if (bfn.equals("x") || bfn.equals("f_93620_") || bfn.equals("field_22760") || bfn.equals("field_230690_l_") || bfn.contains("146120") || bfn.endsWith("_f")) x = bf.getInt(btn);
+                                        else if (bfn.equals("y") || bfn.equals("f_93621_") || bfn.equals("field_22761") || bfn.equals("field_230691_m_") || (bfn.contains("121") && !bfn.contains("146")) || bfn.endsWith("_g")) y = bf.getInt(btn);
+                                        else if (bfn.equals("width") || bfn.equals("f_93618_") || bfn.equals("field_22758") || bfn.equals("field_230688_j_") || bfn.contains("146118") || bfn.endsWith("_e")) w = bf.getInt(btn);
+                                        else if (bfn.equals("height") || bfn.equals("f_93619_") || bfn.equals("field_22759") || bfn.equals("field_230689_k_") || bfn.contains("119") && !bfn.contains("146") || bfn.endsWith("_h")) h = bf.getInt(btn);
                                     } catch (Exception ignored) {}
                                 }
                                 if (x == 0 && y == 0 && w == 0 && intFields.size() >= 5) {
@@ -854,17 +857,62 @@ public final class ScreenInteractionHelper {
                                     try { strFields.get(0).setAccessible(true); label = String.valueOf(strFields.get(0).get(btn)); } catch (Exception ignored) {}
                                 }
                                 sb.append(String.format("{\"id\":%d,\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"label\":\"%s\"}",
-                                        id, x, y, w, h, jsonText(label)));
+                                        id == null ? 0 : id, x, y, w, h, jsonText(label)));
                             }
                         }
                     } catch (Exception ignored) {}
                 }
             }
-            sb.append("]}");
-            return sb.toString();
+            return "{\"screen\":\"" + screen.getClass().getSimpleName() + "\",\"ids\":" + withIds + ",\"buttons\":[" + sb + "]}";
         } catch (Exception e) {
             return "{\"error\":\"" + e.getMessage() + "\"}";
         }
+    }
+
+    /**
+     * The lists of a screen in the order an index counts their widgets. In the
+     * official names and in the Forge SRG names from 1.17.1 on, the widgets
+     * that are drawn come before all that take input. A production Fabric game
+     * keeps to its input list alone, as it did so far. The Forge SRG names of
+     * 1.16 have the input list field_230705_e_ and the buttons field_230710_m_.
+     */
+    private static final String[] INDEXED_WIDGET_LISTS = {
+            "renderables", "children", "field_22786", "f_96540_", "field_230705_e_", "field_230710_m_", "widgets"};
+
+    /**
+     * Whether a field of a screen is one of the lists that keep its widgets, by
+     * the names they have in the official mappings, in the Forge SRG names and
+     * in a production Fabric game, or whether its name says button.
+     */
+    private static boolean isWidgetListName(String name) {
+        // field_146292_n and field_22791 are the buttons of the screens before
+        // 1.17, field_230710_m_ those of 1.16 in the Forge SRG names; children
+        // is field_22786 in a production Fabric game, f_96540_ in the Forge SRG
+        // names from 1.17.1 on and field_230705_e_ in those of 1.16.
+        return name.equals("buttonList") || name.equals("buttons") || name.equals("field_146292_n") || name.equals("field_22791")
+                || name.equals("field_230710_m_")
+                || name.equals("children") || name.equals("field_22786") || name.equals("f_96540_") || name.equals("field_230705_e_")
+                || name.equals("renderables") || name.contains("button");
+    }
+
+    /**
+     * The numeric id of a widget that has one, or null. Only the buttons up to
+     * 1.13.2 have an id (id in the official names, field_146127_k in the Forge
+     * SRG names); a widget of 1.14 and later answers null. Every id read as 0
+     * before, and id 0 hit the first widget of a screen there.
+     */
+    private static Integer widgetId(Object widget) {
+        for (Field bf : ReflectionCache.getAllFields(widget.getClass())) {
+            String bfn = bf.getName();
+            if (bf.getType() != int.class) continue;
+            if (bfn.equals("id") || bfn.contains("146127") || bfn.endsWith("_k")) {
+                try {
+                    bf.setAccessible(true);
+                    return bf.getInt(widget);
+                } catch (Exception ignored) {}
+            }
+        }
+        return null;
     }
 
     private static int readIntField(Object obj, java.util.List<Field> fields, int index) {
@@ -873,11 +921,12 @@ public final class ScreenInteractionHelper {
     }
 
     // getMessage() of a widget: getMessage in the official mappings and in
-    // Yarn, m_6035_ in the Forge SRG names and method_25369 in a production
-    // Fabric game. The ids here and below were read from the Forge mapping
-    // files of 1.17.1, 1.20.1 and 1.20.4 and the Yarn files of 1.16.5, 1.18.2,
-    // 1.19.4, 1.20.4 and 1.21.11.
-    private static final String[] MESSAGE_GETTERS = {"getMessage", "m_6035_", "method_25369"};
+    // Yarn, m_6035_ in the Forge SRG names from 1.17.1 on, func_230458_i_ in
+    // those of 1.16, and method_25369 in a production Fabric game. The ids
+    // here and below were read from the Forge mapping files of 1.16.5, 1.17.1,
+    // 1.20.1 and 1.20.4 and the Yarn files of 1.16.5, 1.18.2, 1.19.4, 1.20.4
+    // and 1.21.11.
+    private static final String[] MESSAGE_GETTERS = {"getMessage", "m_6035_", "method_25369", "func_230458_i_"};
     // The text of a component, by the names in this order. getString() keeps its
     // name in the Forge mapping files and is what the official names call it;
     // the Yarn files do not list it as a mapping entry. There asString() gives
@@ -975,24 +1024,19 @@ public final class ScreenInteractionHelper {
         try {
             Object screen = getCurrentScreen(mc);
             if (screen == null) return "{\"error\":\"no screen\"}";
+            boolean seen = false;
+            boolean withIds = false;
             for (Field f : ReflectionCache.getAllFields(screen.getClass())) {
                 String fn = f.getName();
-                // field_22786 and f_96540_ are the children list of a production
-                // Fabric game and of the Forge SRG names; field_146292_n and
-                // field_22791 are the buttons of the screens before 1.17 there.
-                if (fn.equals("buttonList") || fn.equals("buttons") || fn.equals("field_146292_n") || fn.equals("field_22791")
-                        || fn.equals("children") || fn.equals("field_22786") || fn.equals("f_96540_") || fn.equals("renderables") || fn.contains("button")) {
+                if (isWidgetListName(fn)) {
                     f.setAccessible(true);
                     Object list = f.get(screen);
                     if (list instanceof java.util.List) {
                         for (Object btn : (java.util.List<?>) list) {
-                            int id = 0;
-                            for (Field bf : ReflectionCache.getAllFields(btn.getClass())) {
-                                String bfn = bf.getName();
-                                if (bfn.equals("id") || bfn.contains("146127") || bfn.endsWith("_k")) {
-                                    try { bf.setAccessible(true); id = bf.getInt(btn); } catch (Exception ignored) {}
-                                }
-                            }
+                            seen = true;
+                            Integer id = widgetId(btn);
+                            if (id == null) continue;
+                            withIds = true;
                             if (id == buttonId) {
                                 ReflectionHelper.dbg("clickButtonById: found button id=" + buttonId + " class=" + btn.getClass().getSimpleName());
                                 for (Method bm : ReflectionCache.getAllMethods(btn.getClass())) {
@@ -1069,6 +1113,9 @@ public final class ScreenInteractionHelper {
                     }
                 }
             }
+            if (seen && !withIds) {
+                return "{\"error\":\"the widgets of this screen have no ids; use enumerate_widgets and click_button_index\"}";
+            }
             return "{\"error\":\"button " + buttonId + " not found\"}";
         } catch (Exception e) {
             return "{\"error\":\"" + e.getMessage() + "\"}";
@@ -1083,7 +1130,7 @@ public final class ScreenInteractionHelper {
             int idx = 0;
             boolean first = true;
             boolean found = false;
-            for (String fn : new String[]{"renderables", "children", "field_22786", "f_96540_", "widgets"}) {
+            for (String fn : INDEXED_WIDGET_LISTS) {
                 for (Field f : ReflectionCache.getAllFields(screen.getClass())) {
                     if (f.getName().equals(fn)) {
                         try {
@@ -1098,21 +1145,22 @@ public final class ScreenInteractionHelper {
                                     for (Field wf : ReflectionCache.getAllFields(w.getClass())) {
                                         try { wf.setAccessible(true);
                                             String wfn = wf.getName();
-                                            if (wfn.equals("x") || wfn.equals("f_93620_") || wfn.equals("field_22760")) x = wf.getInt(w);
-                                            else if (wfn.equals("y") || wfn.equals("f_93621_") || wfn.equals("field_22761")) y = wf.getInt(w);
-                                            else if (wfn.equals("width") || wfn.equals("f_93618_") || wfn.equals("field_22758")) w2 = wf.getInt(w);
-                                            else if (wfn.equals("height") || wfn.equals("f_93619_") || wfn.equals("field_22759")) h2 = wf.getInt(w);
-                                            else if ((wfn.equals("onPress") || wfn.equals("field_22767") || wfn.equals("f_93717_")) && wf.get(w) != null) hasOnPress = true;
+                                            if (wfn.equals("x") || wfn.equals("f_93620_") || wfn.equals("field_22760") || wfn.equals("field_230690_l_")) x = wf.getInt(w);
+                                            else if (wfn.equals("y") || wfn.equals("f_93621_") || wfn.equals("field_22761") || wfn.equals("field_230691_m_")) y = wf.getInt(w);
+                                            else if (wfn.equals("width") || wfn.equals("f_93618_") || wfn.equals("field_22758") || wfn.equals("field_230688_j_")) w2 = wf.getInt(w);
+                                            else if (wfn.equals("height") || wfn.equals("f_93619_") || wfn.equals("field_22759") || wfn.equals("field_230689_k_")) h2 = wf.getInt(w);
+                                            else if ((wfn.equals("onPress") || wfn.equals("field_22767") || wfn.equals("f_93717_") || wfn.equals("field_230697_t_")) && wf.get(w) != null) hasOnPress = true;
                                         } catch(Exception ignored){}
                                     }
                                     // onPress is the press method of a button in the official
-                                    // names and m_5691_ in the Forge SRG names. onClick is left
-                                    // out: the base class of the widgets of 1.16 and later
-                                    // declares it, so it does not tell a button from the other
-                                    // widgets that take a click.
+                                    // names, m_5691_ in the Forge SRG names from 1.17.1 on,
+                                    // func_230930_b_ in those of 1.16, and method_25306 in a
+                                    // production Fabric game. onClick is left out: the base class
+                                    // of the widgets of 1.16 and later declares it, so it does not
+                                    // tell a button from the other widgets that take a click.
                                     for (Method wm : ReflectionCache.getAllMethods(w.getClass())) {
                                         String wn = wm.getName();
-                                        if (wn.equals("onPress") || wn.equals("m_5691_")) hasOnPress = true;
+                                        if (wn.equals("onPress") || wn.equals("m_5691_") || wn.equals("func_230930_b_") || wn.equals("method_25306")) hasOnPress = true;
                                     }
                                     sb.append(String.format("{\"i\":%d,\"c\":\"%s\",\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"press\":%b}",
                                             idx, cls, x, y, w2, h2, hasOnPress));
@@ -1135,9 +1183,8 @@ public final class ScreenInteractionHelper {
         try {
             Object screen = getCurrentScreen(mc);
             if (screen == null) return "{\"error\":\"no screen\"}";
-            String[] fieldNames = new String[]{"renderables", "children", "field_22786", "f_96540_", "widgets"};
             Object targetWidget = null;
-            for (String fn : fieldNames) {
+            for (String fn : INDEXED_WIDGET_LISTS) {
                 try {
                     for (Field f : ReflectionCache.getAllFields(screen.getClass())) {
                         if (f.getName().equals(fn)) {
@@ -1268,7 +1315,7 @@ public final class ScreenInteractionHelper {
             // production Fabric game and in the Forge SRG names.
             for (Field bf : ReflectionCache.getAllFields(widget.getClass())) {
                 String bfn = bf.getName();
-                if (bfn.equals("onPress") || bfn.equals("field_22767") || bfn.equals("f_93717_")) {
+                if (bfn.equals("onPress") || bfn.equals("field_22767") || bfn.equals("f_93717_") || bfn.equals("field_230697_t_")) {
                     try {
                         bf.setAccessible(true);
                         Object pressHandler = bf.get(widget);
@@ -1300,9 +1347,12 @@ public final class ScreenInteractionHelper {
             }
             for (Method bm : ReflectionCache.getAllMethods(widget.getClass())) {
                 String bn = bm.getName();
-                // m_5691_ is onPress() in the Forge SRG names, and method_25348 is
-                // onClick() in a production Fabric game.
-                if ((bn.equals("onPress") || bn.equals("onClick") || bn.equals("pressAction") || bn.equals("m_5691_") || bn.equals("method_25348"))
+                // m_5691_ is onPress() and m_5716_ onClick() in the Forge SRG names
+                // from 1.17.1 on, func_230930_b_ and func_230982_a_ in those of 1.16,
+                // and method_25306 and method_25348 in a production Fabric game.
+                if ((bn.equals("onPress") || bn.equals("onClick") || bn.equals("pressAction")
+                        || bn.equals("m_5691_") || bn.equals("m_5716_") || bn.equals("func_230930_b_") || bn.equals("func_230982_a_")
+                        || bn.equals("method_25306") || bn.equals("method_25348"))
                         && bm.getParameterCount() <= 2) {
                     try {
                         bm.setAccessible(true);

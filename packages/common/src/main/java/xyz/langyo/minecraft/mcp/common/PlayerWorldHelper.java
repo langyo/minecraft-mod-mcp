@@ -1257,7 +1257,7 @@ public final class PlayerWorldHelper {
             }
             if (!keyPressedWorked) {
                 ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, null,
-                        "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen", "func_147108_a", "m_91152_");
+                        "setScreen", "displayGuiScreen", "setGuiScreen", "openScreen", "func_147108_a", "m_91152_", "method_1507");
                 if (set.via != null) return "{\"screen_closed\":true,\"method\":\"" + set.via + "(null)\",\"was\":\"" + sn + "\"}";
                 // A runtime that failed the call must not be told the screen is gone; one
                 // without any screen setter keeps the answer it always gave.
@@ -1435,16 +1435,6 @@ public final class PlayerWorldHelper {
         try {
             for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
                 String mn = m.getName();
-                if (m.getParameterCount() == 0 && (mn.equals("pauseGame") || mn.equals("func_147117_r") || mn.equals("func_147108_a"))) {
-                    try {
-                        m.setAccessible(true);
-                        m.invoke(mc);
-                        return "{\"paused\":true,\"method\":\"" + mn + "\"}";
-                    } catch (Exception ignored) {}
-                }
-            }
-            for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
-                String mn = m.getName();
                 if (m.getParameterCount() == 1 && mn.equals("pause")) {
                     try {
                         m.setAccessible(true);
@@ -1469,6 +1459,29 @@ public final class PlayerWorldHelper {
                     ReflectionCache.ScreenSet set = ReflectionCache.setScreenDetail(mc, screen);
                     if (set.via != null) return "{\"paused\":true,\"method\":\"" + set.via + "(" + screenClass.getSimpleName() + ")\"}";
                     if (set.found) return "{\"error\":\"" + set.error + "\"}";
+                }
+            }
+            // A game that gives its pause screen another class name, as a
+            // production Fabric game does, gets the method that the Escape key
+            // calls. pauseGame takes one boolean from 1.14 on, and false opens
+            // the pause menu. It does nothing while no world is loaded, so it
+            // is called only then. Its names are func_71385_j in the Forge SRG
+            // names up to 1.16.5, m_91358_ from 1.17.1 on, and method_20539 in
+            // a production Fabric game (read from the Forge mapping files of
+            // 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.20.1 and 1.20.4, the
+            // intermediary files of 1.14.4, 1.15.2, 1.16.5 and 1.17.1, and the
+            // Yarn file of 1.20.1).
+            if (getLevel(mc) != null) {
+                for (Method m : ReflectionCache.getAllMethods(mc.getClass())) {
+                    String mn = m.getName();
+                    if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == boolean.class
+                            && (mn.equals("pauseGame") || mn.equals("func_71385_j") || mn.equals("m_91358_") || mn.equals("method_20539"))) {
+                        try {
+                            m.setAccessible(true);
+                            m.invoke(mc, false);
+                            return "{\"paused\":true,\"method\":\"" + mn + "\"}";
+                        } catch (Exception ignored) {}
+                    }
                 }
             }
             return "{\"error\":\"no pause method found\"}";

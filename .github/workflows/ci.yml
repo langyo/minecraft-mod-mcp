@@ -42,6 +42,11 @@ jobs:
       - name: Build common
         run: .\gradlew.bat :packages:common:clean :packages:common:publish --no-daemon --console=plain
 
+      # The names the common code looks a game up by are checked against
+      # stand-ins that carry them; no game is needed for that.
+      - name: Test the common code offline
+        run: python scripts/test_common_offline.py
+
       - name: Verify .maven-local
         shell: pwsh
         run: |
