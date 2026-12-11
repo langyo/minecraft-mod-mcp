@@ -7,7 +7,7 @@ import { libraryMavenPath, loadVersionMerged } from "./versionJson.js";
 import type { VersionJson } from "./versionJson.js";
 import { loadVersionsData } from "./versionsData.js";
 import {
-  getVersion, getVersionForLoader, isPinnedLoaderVersion, pinnedLoaderVersion,
+  getVersion, getVersionForLoader, isAcceptedLoaderBuild, pinnedLoaderVersion,
   DEFAULT_FABRIC_LOADER_VERSION, type Loader,
 } from "./versions.js";
 import { GAME, MCP, PATHS, DOWNLOAD } from "./defaults.js";
@@ -674,11 +674,12 @@ export async function ensureVersionInstalled(
   const mcVersion = vi.mc_version;
   let versionId = getVersionForLoader(data, version, loader) ?? vi.version_id;
 
-  // Only the build the pin names may run the mod jar: an older build left
-  // behind by a pin sweep is not what the jar was built against. When just
-  // older builds are installed, fall through and install the pinned one.
-  // A lane without a pin keeps the resolved id as it is.
-  if (pinnedLoaderVersion(mcVersion, vi, loader) === null || isPinnedLoaderVersion(versionId, mcVersion, vi, loader)) {
+  // The mod jar is compiled against the pinned floor build of the line, and
+  // the line is compatible until version_config.py marks an upper bound: any
+  // installed build at or above the floor may run it. Below the floor, or
+  // past the marker, fall through and install the pinned build. A lane
+  // without a pin keeps the resolved id as it is.
+  if (pinnedLoaderVersion(mcVersion, vi, loader) === null || isAcceptedLoaderBuild(versionId, mcVersion, vi, loader)) {
     try {
       loadVersionMerged(versionId);
       return versionId;

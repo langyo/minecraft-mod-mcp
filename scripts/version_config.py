@@ -118,7 +118,18 @@ FG_ERAS = {
 # PER-VERSION DATA
 # ============================================================
 # Each entry: mc_version → {forge, fg_era, java, mappings,
-#                              neoforge?, mdg?, fabric_yarn?}
+#                              neoforge?, mdg?, fabric_yarn?,
+#                              forge_max?/neoforge_max?/fabric_max?}
+#
+# The loader pins are floor builds, not exact ones: the mod jar is compiled
+# against the build a pin names, and the launcher runs that build when it is
+# installed or, else, the newest installed build of the line at or above it —
+# a line is compatible until proven otherwise, so nothing here needs to move
+# when a loader ships another build of an existing line. The optional
+# forge_max / neoforge_max / fabric_max markers exist for the day that
+# assumption breaks: builds past the marker are not accepted and the launcher
+# installs the floor build again. Bump the floor (and adapt the mod) instead
+# once the newer line works; remove the marker with that change.
 
 ALL_VERSIONS = {
     # 2026-10-23 fleet-wide Forge sweep (maintainer directive): every
