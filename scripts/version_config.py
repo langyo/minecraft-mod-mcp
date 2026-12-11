@@ -168,7 +168,8 @@ ALL_VERSIONS = {
     # and the 26.3 Forge pin to the recommended 66.1.11.
     # 2026-12-11 sweep: MC 26.4 gained its Forge lane on 26.4-67.0.0 (the
     # first 26.4 build Forge published) and the 26.4 NeoForge pin moved from
-    # 26.4.0.0-beta to 26.4.0.9-beta.
+    # 26.4.0.0-beta to 26.4.0.9-beta; a second sweep the same day moved it
+    # on to 26.4.0.15-beta.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -491,7 +492,7 @@ ALL_VERSIONS = {
     # era (intermediary fixed at 0.0.0, no yarn). 2026-12-11.
     "26.4":   {"forge": "26.4-67.0.0",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.4",
                "version_id": "26.4-forge-67.0.0",
-               "neoforge": "26.4.0.9-beta", "mdg": "2.0.147",
+               "neoforge": "26.4.0.15-beta", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
 }
 

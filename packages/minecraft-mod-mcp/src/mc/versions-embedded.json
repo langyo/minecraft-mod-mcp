@@ -527,7 +527,7 @@
       "version_id": "26.4-forge-67.0.0",
       "mappings": "official_26.4",
       "fabric_loader": "0.20.1",
-      "neoforge": "26.4.0.9-beta",
+      "neoforge": "26.4.0.15-beta",
       "mdg": "2.0.147"
     }
   },

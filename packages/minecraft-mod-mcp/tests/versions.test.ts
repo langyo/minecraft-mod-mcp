@@ -120,8 +120,9 @@ describe("getVersionForLoader", () => {
     installBase("26.4");
     install("neoforge-26.4.0.0-beta", "26.4", NEOFORGE);
     install("neoforge-26.4.0.9-beta", "26.4", NEOFORGE);
+    install("neoforge-26.4.0.15-beta", "26.4", NEOFORGE);
     const { data, getVersionForLoader } = await load();
-    expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("neoforge-26.4.0.9-beta");
+    expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("neoforge-26.4.0.15-beta");
   });
 
   it("launches the pinned Forge build over older builds of the line", async () => {
@@ -152,7 +153,7 @@ describe("getVersionForLoader", () => {
 
   it("names the pinned build when nothing is installed", async () => {
     const { data, getVersionForLoader } = await load();
-    expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.9-beta");
+    expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.15-beta");
     expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.0");
     expect(getVersionForLoader(data, "26.4", "fabric")).toBe("fabric-loader-0.20.1-26.4");
   });
@@ -163,7 +164,7 @@ describe("getVersionForLoader", () => {
     install("neoforge-26.3.0.119", "26.3", NEOFORGE);
     const { data, getVersionForLoader } = await load();
     expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.0");
-    expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.9-beta");
+    expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.15-beta");
   });
 });
 
@@ -176,7 +177,7 @@ describe("isPinnedLoaderVersion", () => {
       ["1.7.2", "forge", "1.7.2-Forge10.12.1.1109"],
       ["1.8.9", "forge", "1.8.9-forge1.8.9-11.15.1.2318-1.8.9"],
       ["1.12.2", "forge", "1.12.2-forge1.12.2-14.23.5.2847"],
-      ["26.4", "neoforge", "neoforge-26.4.0.9-beta"],
+      ["26.4", "neoforge", "neoforge-26.4.0.15-beta"],
       ["26.1.2", "neoforge", "26.1.2-neoforge-26.1.2.130"],
       ["1.21.2", "neoforge", "neoforge-21.2.1-beta"],
       ["26.4", "fabric", "fabric-loader-0.20.1-26.4"],
@@ -195,6 +196,7 @@ describe("isPinnedLoaderVersion", () => {
     const info264 = getVersion(data, "26.4");
     if (!info263 || !info264) throw new Error("no table entry for 26.x");
     expect(isPinnedLoaderVersion("neoforge-26.4.0.0-beta", "26.4", info264, "neoforge")).toBe(false);
+    expect(isPinnedLoaderVersion("neoforge-26.4.0.9-beta", "26.4", info264, "neoforge")).toBe(false);
     expect(isPinnedLoaderVersion("26.3-forge-66.0.10", "26.3", info263, "forge")).toBe(false);
     expect(isPinnedLoaderVersion("26.3-forge-66.0.11", "26.3", info263, "forge")).toBe(false);
     expect(isPinnedLoaderVersion("26.3-forge-66.0.12", "26.3", info263, "forge")).toBe(false);
@@ -261,10 +263,11 @@ describe("ensureVersionInstalled", () => {
     installBase("26.4");
     install("neoforge-26.4.0.0-beta", "26.4", NEOFORGE);
     install("neoforge-26.4.0.9-beta", "26.4", NEOFORGE);
+    install("neoforge-26.4.0.15-beta", "26.4", NEOFORGE);
     const fetchMock = refuseNetwork();
     const { ensureVersionInstalled } = await import("../src/mc/download.js");
     const progress: string[] = [];
-    expect(await ensureVersionInstalled("26.4", "neoforge", (m) => progress.push(m))).toBe("neoforge-26.4.0.9-beta");
+    expect(await ensureVersionInstalled("26.4", "neoforge", (m) => progress.push(m))).toBe("neoforge-26.4.0.15-beta");
     expect(progress).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -272,14 +275,15 @@ describe("ensureVersionInstalled", () => {
   it("installs the pinned build instead of launching the older one that is installed", async () => {
     installBase("26.4");
     install("neoforge-26.4.0.0-beta", "26.4", NEOFORGE);
-    offlineInstaller("26.4.0.9-beta");
+    install("neoforge-26.4.0.9-beta", "26.4", NEOFORGE);
+    offlineInstaller("26.4.0.15-beta");
     const fetchMock = refuseNetwork();
     const { ensureVersionInstalled } = await import("../src/mc/download.js");
     const progress: string[] = [];
-    expect(await ensureVersionInstalled("26.4", "neoforge", (m) => progress.push(m))).toBe("neoforge-26.4.0.9-beta");
+    expect(await ensureVersionInstalled("26.4", "neoforge", (m) => progress.push(m))).toBe("neoforge-26.4.0.15-beta");
     expect(progress).toContain("Auto-installing 26.4 (neoforge)...");
-    expect(progress).toContain("Installing neoforge 26.4.0.9-beta...");
-    expect(progress.at(-1)).toBe("Installation complete: neoforge-26.4.0.9-beta");
+    expect(progress).toContain("Installing neoforge 26.4.0.15-beta...");
+    expect(progress.at(-1)).toBe("Installation complete: neoforge-26.4.0.15-beta");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
