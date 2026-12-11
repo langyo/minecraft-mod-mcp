@@ -181,6 +181,13 @@ ALL_VERSIONS = {
     # first 26.4 build Forge published) and the 26.4 NeoForge pin moved from
     # 26.4.0.0-beta to 26.4.0.9-beta; a second sweep the same day moved it
     # on to 26.4.0.15-beta.
+    # 2026-12-12 sweep: no loader pin moved — MC latest release still 26.4
+    # (26.4.1-rc-1 pre-release only), every Forge recommended pin, every
+    # NeoForge line (26.4.0.19-beta is the newest 26.4 beta, a build above
+    # the floor), fabric loader 0.20.1, every yarn pin, FG7
+    # 7.0.42-but-7.0.40-still-suffices and MDG
+    # 2.0.150-but-2.0.147-still-suffices. The root wrapper (common library)
+    # took its newest same-line patch, 8.14.8 -> 8.14.9.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
