@@ -58,12 +58,12 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "enter_control_mode",
-    description: "Enter MCP control mode — releases mouse cursor, enables click/type/keyboard input. Works for games launched through this bridge (or with -Dmcp.remote_control=true); in any other game the user must hand control over in game first (Esc, then the MCP button in the top-right corner).",
+    description: "Enter MCP control mode — frees the desktop cursor and keeps it the user's while MCP holds the game (a grab the game makes on its own is undone on the next tick), enables click/type/keyboard input. Works for games launched through this bridge (or with -Dmcp.remote_control=true); in any other game the user must hand control over in game first (Esc, then the MCP button in the top-right corner).",
     inputSchema: z.object({}),
   },
   {
     name: "exit_control_mode",
-    description: "Exit MCP control mode — returns to normal Minecraft input handling.",
+    description: "Exit MCP control mode — returns to normal Minecraft input handling. The cursor stays free and is not grabbed on the way out; the game takes it again only by the user's own doing (a click in the game window, a screen they close).",
     inputSchema: z.object({}),
   },
   {
@@ -78,7 +78,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "close_screen",
-    description: "Close the current GUI screen.",
+    description: "Close the current GUI screen (it answers outside control mode as well). The cursor stays the user's: where the game would take the mouse as the screen closes, that grab is undone at once and the cursor is put back where it was.",
     inputSchema: z.object({}),
     requiresControl: true,
   },

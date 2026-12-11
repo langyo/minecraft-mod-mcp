@@ -155,6 +155,13 @@ public final class ReflectionHelper {
         InputInjectionHelper.sendMouseButton(handle, button, action);
     }
 
+    /** The number the game gives its left mouse button: 0 where its window
+     *  system is GLFW, 1 where it is SDL. A lane takes a click of the player's
+     *  for the overlay's by it. */
+    public static int leftMouseButton() {
+        return CursorGuard.leftMouseButton();
+    }
+
     public static void sendScroll(long handle, double scrollY) {
         InputInjectionHelper.sendScroll(handle, scrollY);
     }
@@ -286,6 +293,8 @@ public final class ReflectionHelper {
     }
 
     public static boolean isMouseReleaseActive() { return ControlModeHelper.isMouseReleaseActive(); }
+
+    public static void setVanillaMouseRestore(Runnable restore) { ControlModeHelper.setVanillaMouseRestore(restore); }
 
     public static void tickMouseRelease(Object mc) {
     }
