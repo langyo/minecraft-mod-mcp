@@ -67,6 +67,12 @@ def build() -> dict:
             entry["neoforge"] = info["neoforge"]
         if "mdg" in info:
             entry["mdg"] = info["mdg"]
+        # Optional isolation markers: an upper bound for a line whose newer
+        # builds the mod jar cannot run on (see the PER-VERSION DATA note in
+        # version_config.py). Absent on every entry until one is needed.
+        for field in ("forge_max", "neoforge_max", "fabric_max"):
+            if field in info:
+                entry[field] = info[field]
         versions[_key(mc)] = entry
 
     api_groups = {_key(mc): get_api_group(mc) for mc in ALL_VERSIONS}
