@@ -151,11 +151,44 @@ export function getVersionById(data: VersionsData, versionId: string): VersionIn
 export function getVersionForLoader(data: VersionsData, mc: string, loader: Loader): string | null {
   const info = getVersion(data, mc);
   if (!info) return null;
+  const pinned = pinnedLoaderVersion(mc, info, loader);
   switch (loader) {
-    case "forge": return discoverLoaderVersionId(mc, loader) ?? info.version_id;
-    case "neoforge": return info.neoforge ? discoverLoaderVersionId(mc, loader, info.neoforge) : null;
-    case "fabric": return hasFabric(info) ? discoverLoaderVersionId(mc, loader) : null;
+    case "forge": return discoverLoaderVersionId(mc, loader, pinned) ?? info.version_id;
+    case "neoforge": return info.neoforge ? discoverLoaderVersionId(mc, loader, pinned) : null;
+    case "fabric": return hasFabric(info) ? discoverLoaderVersionId(mc, loader, pinned) : null;
   }
+}
+
+/** The loader build the pin names for a lane: the build inside a Forge pin
+ *  ("26.4-67.0.0" -> "67.0.0"), the NeoForge build, the Fabric loader
+ *  version. Null when the version has no such lane. */
+export function pinnedLoaderVersion(mc: string, info: VersionInfo, loader: Loader): string | null {
+  switch (loader) {
+    case "forge": {
+      if (!info.forge) return null;
+      return info.forge.startsWith(`${mc}-`) ? info.forge.slice(mc.length + 1) : info.forge;
+    }
+    case "neoforge": return info.neoforge;
+    case "fabric": return hasFabric(info) ? info.fabric_loader ?? DEFAULT_FABRIC_LOADER_VERSION : null;
+  }
+}
+
+/** True when an installed version id is the build the pin names. */
+export function isPinnedLoaderVersion(versionId: string, mc: string, info: VersionInfo, loader: Loader): boolean {
+  const pinned = pinnedLoaderVersion(mc, info, loader);
+  return pinned !== null && namesLoaderVersion(versionId, pinned);
+}
+
+// A version id names exactly one loader build: "26.4.0.9-beta" in
+// "neoforge-26.4.0.9-beta", "67.0.0" in "26.4-forge-67.0.0", "10.12.1.1109"
+// in "1.7.2-Forge10.12.1.1109". The build has to stand on its own, so a
+// longer number is another build: "66.0.1" does not match "26.3-forge-66.0.10".
+// So is a suffix: "21.4.0" does not match "neoforge-21.4.0-beta". A hyphen
+// may still follow when it starts the game version, as in
+// "fabric-loader-0.20.1-26.4".
+function namesLoaderVersion(versionId: string, build: string): boolean {
+  const literal = build.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^0-9.])${literal}([^0-9a-z.|-]|-(?![a-z])|$)`, "i").test(versionId);
 }
 
 function versionJsonMatchesLoader(vj: VersionJson, loader: Loader): boolean {
@@ -175,10 +208,11 @@ function versionJsonMatchesLoader(vj: VersionJson, loader: Loader): boolean {
   return false;
 }
 
-function discoverLoaderVersionId(mcVersion: string, loader: Loader, loaderVer?: string | null): string | null {
+function discoverLoaderVersionId(mcVersion: string, loader: Loader, pinned?: string | null): string | null {
   const vDir = versionsDir();
   if (!existsSync(vDir)) return null;
 
+  const installed: string[] = [];
   try {
     for (const entry of readdirSync(vDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
@@ -191,15 +225,24 @@ function discoverLoaderVersionId(mcVersion: string, loader: Loader, loaderVer?: 
         const vj = JSON.parse(raw) as VersionJson;
         const inherits = vj.inheritsFrom ?? vj.id;
         if (inherits !== mcVersion) continue;
-        if (versionJsonMatchesLoader(vj, loader)) return dirName;
+        if (versionJsonMatchesLoader(vj, loader)) installed.push(dirName);
       } catch {
         continue;
       }
     }
   } catch {}
 
-  if (loader === "neoforge" && loaderVer) return `${mcVersion}-neoforge-${loaderVer}`;
-  if (loader === "fabric") return `fabric-loader-${DEFAULT_FABRIC_LOADER_VERSION}-${mcVersion}`;
+  // Several builds of one loader can be installed side by side: an older one
+  // survives every pin sweep (neoforge-26.4.0.0-beta next to the
+  // neoforge-26.4.0.9-beta that replaced it). The mod jar is built against
+  // the build the pin names, so that one goes first; which build happens to
+  // be listed first must not decide what the game runs on.
+  const build = pinned ? installed.find((id) => namesLoaderVersion(id, pinned)) : undefined;
+  if (build) return build;
+  if (installed.length > 0) return installed[0];
+
+  if (loader === "neoforge" && pinned) return `${mcVersion}-neoforge-${pinned}`;
+  if (loader === "fabric") return `fabric-loader-${pinned ?? DEFAULT_FABRIC_LOADER_VERSION}-${mcVersion}`;
   return null;
 }
 

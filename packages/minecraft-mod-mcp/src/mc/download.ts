@@ -6,7 +6,10 @@ import { versionsDir, assetsDir, librariesDir, mcDir } from "./platform.js";
 import { libraryMavenPath, loadVersionMerged } from "./versionJson.js";
 import type { VersionJson } from "./versionJson.js";
 import { loadVersionsData } from "./versionsData.js";
-import { getVersion, getVersionForLoader, DEFAULT_FABRIC_LOADER_VERSION, type Loader } from "./versions.js";
+import {
+  getVersion, getVersionForLoader, isPinnedLoaderVersion, pinnedLoaderVersion,
+  DEFAULT_FABRIC_LOADER_VERSION, type Loader,
+} from "./versions.js";
 import { GAME, MCP, PATHS, DOWNLOAD } from "./defaults.js";
 import { fetchWithFallback, downloadWithNativeFallback } from "./proxy.js";
 import { runForgeProcessors } from "./forgeProcessor.js";
@@ -671,10 +674,16 @@ export async function ensureVersionInstalled(
   const mcVersion = vi.mc_version;
   let versionId = getVersionForLoader(data, version, loader) ?? vi.version_id;
 
-  try {
-    loadVersionMerged(versionId);
-    return versionId;
-  } catch {}
+  // Only the build the pin names may run the mod jar: an older build left
+  // behind by a pin sweep is not what the jar was built against. When just
+  // older builds are installed, fall through and install the pinned one.
+  // A lane without a pin keeps the resolved id as it is.
+  if (pinnedLoaderVersion(mcVersion, vi, loader) === null || isPinnedLoaderVersion(versionId, mcVersion, vi, loader)) {
+    try {
+      loadVersionMerged(versionId);
+      return versionId;
+    } catch {}
+  }
 
   onProgress?.(`Auto-installing ${mcVersion} (${loader})...`);
 

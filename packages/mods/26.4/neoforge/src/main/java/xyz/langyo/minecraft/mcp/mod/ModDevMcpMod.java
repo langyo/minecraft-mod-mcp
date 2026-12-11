@@ -120,7 +120,7 @@ public class ModDevMcpMod {
     }
 
     @net.neoforged.bus.api.SubscribeEvent
-    public void onHudOverlay(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
+    public void onHudOverlay(net.neoforged.neoforge.client.event.RenderHudEvent.Post event) {
         renderHudOverlay(event.getGuiGraphics());
     }
 
