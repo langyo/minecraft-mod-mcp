@@ -217,8 +217,8 @@ export function isAcceptedLoaderBuild(versionId: string, mc: string, info: Versi
   if (idBuild === null) return false;
   const idNum = parseBuildNumber(idBuild);
   const floorNum = parseBuildNumber(pinned);
-  // Legacy shapes with no plain dotted number on either side ("Forge52.1.20",
-  // "forge1.8.9-11.15.1.2318-1.8.9") stay on the exact floor name.
+  // A shape that leaves no plain dotted number on either side stays on the
+  // exact floor name.
   if (idNum === null || floorNum === null) return false;
   const cmp = compareBuilds(idNum, floorNum);
   if (cmp < 0) return false;
@@ -229,7 +229,10 @@ export function isAcceptedLoaderBuild(versionId: string, mc: string, info: Versi
   const max = loaderMaxVersion(info, loader);
   if (max) {
     const maxNum = parseBuildNumber(max);
-    if (maxNum !== null && compareBuilds(idNum, maxNum) > 0) return false;
+    // An unparseable marker is a typo: refusing every build past the floor is
+    // the safe direction, so the cap cannot silently vanish.
+    if (maxNum === null) return false;
+    if (compareBuilds(idNum, maxNum) > 0) return false;
   }
   return true;
 }
@@ -267,7 +270,9 @@ function compareBuilds(a: number[], b: number[]): number {
 }
 
 /** The build an installed version id carries: "26.4-forge-67.0.0" ->
- *  "67.0.0", "neoforge-26.4.0.15-beta" -> "26.4.0.15-beta",
+ *  "67.0.0", "1.21.1-Forge52.1.20" -> "52.1.20",
+ *  "1.12.2-forge1.12.2-14.23.5.2847" -> "14.23.5.2847",
+ *  "neoforge-26.4.0.15-beta" -> "26.4.0.15-beta",
  *  "fabric-loader-0.20.1-26.4" -> "0.20.1" (the loader version keeps any
  *  suffix of its own: "fabric-loader-0.20.1-beta-26.4" -> "0.20.1-beta"). */
 function buildOfVersionId(versionId: string, mc: string, loader: Loader): string | null {
@@ -281,6 +286,9 @@ function buildOfVersionId(versionId: string, mc: string, loader: Loader): string
   let rest = versionId;
   if (rest.startsWith(`${mc}-`)) rest = rest.slice(mc.length + 1);
   rest = rest.replace(loader === "forge" ? /^forge-?/i : /^neoforge-/, "");
+  // The oldest Forge ids repeat the game version behind the "forge":
+  // "1.12.2-forge1.12.2-14.23.5.2847".
+  if (loader === "forge" && rest.startsWith(`${mc}-`)) rest = rest.slice(mc.length + 1);
   return rest || null;
 }
 

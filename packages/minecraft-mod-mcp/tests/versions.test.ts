@@ -270,6 +270,31 @@ describe("isAcceptedLoaderBuild", () => {
     expect(isAcceptedLoaderBuild("neoforge-26.4.0.17-beta", "26.4", capped, "neoforge")).toBe(false);
     // The uncapped line takes the same build.
     expect(isAcceptedLoaderBuild("neoforge-26.4.0.17-beta", "26.4", info264, "neoforge")).toBe(true);
+    // A typo'd marker must narrow, not vanish: only the floor itself passes.
+    const typo = { ...info264, neoforge_max: "26,4,0,16" };
+    expect(isAcceptedLoaderBuild("neoforge-26.4.0.15-beta", "26.4", typo, "neoforge")).toBe(true);
+    expect(isAcceptedLoaderBuild("neoforge-26.4.0.18-beta", "26.4", typo, "neoforge")).toBe(false);
+  });
+
+  it("treats the legacy Forge id shapes as builds of their line", async () => {
+    const { data, getVersion, isAcceptedLoaderBuild } = await load();
+    const accept = (versionId: string, mc: string) =>
+      isAcceptedLoaderBuild(versionId, mc, getVersion(data, mc)!, "forge");
+    // "1.21.1-Forge52.1.20": "Forge" strips like a separator, so the floor
+    // rule covers the lane, it is not frozen on one build.
+    expect(accept("1.21.1-Forge52.1.20", "1.21.1")).toBe(true);
+    expect(accept("1.21.1-Forge52.1.21", "1.21.1")).toBe(true);
+    expect(accept("1.21.1-Forge52.1.19", "1.21.1")).toBe(false);
+    // 1.7.2's floor is 10.12.1.1109.
+    expect(accept("1.7.2-Forge10.12.1.1109", "1.7.2")).toBe(true);
+    expect(accept("1.7.2-Forge10.12.1.1110", "1.7.2")).toBe(true);
+    expect(accept("1.7.2-Forge10.12.1.1108", "1.7.2")).toBe(false);
+    // The oldest ids repeat the game version behind the "forge".
+    expect(accept("1.12.2-forge1.12.2-14.23.5.2847", "1.12.2")).toBe(true);
+    expect(accept("1.12.2-forge1.12.2-14.23.5.2859", "1.12.2")).toBe(true);
+    expect(accept("1.12.2-forge1.12.2-14.23.5.2846", "1.12.2")).toBe(false);
+    expect(accept("1.8.9-forge1.8.9-11.15.1.2318-1.8.9", "1.8.9")).toBe(true);
+    expect(accept("1.8.9-forge1.8.9-11.15.1.2317-1.8.9", "1.8.9")).toBe(false);
   });
 });
 
