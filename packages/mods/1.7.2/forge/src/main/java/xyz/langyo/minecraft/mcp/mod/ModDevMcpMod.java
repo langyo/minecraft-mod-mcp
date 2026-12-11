@@ -19,7 +19,7 @@ import net.minecraft.util.MouseHelper;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
-@Mod(modid = "mcpmod", name = "ModDev MCP", version="0.4.46")
+@Mod(modid = "mcpmod", name = "ModDev MCP", version="0.4.47")
 public class ModDevMcpMod {
     public static ModDevMcpMod INSTANCE;
     private McpHttpServer httpServer;
@@ -66,6 +66,11 @@ public class ModDevMcpMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         INSTANCE = this;
+        // While control mode lasts, NoGrabMouseHelper below stands in for
+        // vanilla's mouse helper. The common code puts vanilla's own back on
+        // the way out of control mode, before it hands the mouse to the
+        // player: the handover goes through vanilla's helper.
+        ReflectionHelper.setVanillaMouseRestore(ModDevMcpMod::restoreOriginalMouseHelper);
 
         new Thread(() -> {
             try {
@@ -252,16 +257,16 @@ public class ModDevMcpMod {
         if (event.phase == TickEvent.Phase.START) {
             restoreOriginalMouseHelper();
             if (waitingForRelease) {
+                // The click that ended control mode must not reach the game
+                // behind the overlay: its events are dropped until the button
+                // is up. The cursor is left alone. The game holds it only by
+                // the player's own doing - the handover an exit made when the
+                // player asked for it on the overlay, or the player's next
+                // click in the game window - and never because an exit
+                // grabbed it: that warped the cursor of someone working in
+                // another window into the game and confined it there.
                 while (Mouse.next()) {}
-                Mouse.setGrabbed(false);
-                if (!Mouse.isButtonDown(0)) {
-                    waitingForRelease = false;
-                    Minecraft mc = Minecraft.getMinecraft();
-                    if (mc.currentScreen == null) {
-                        mc.mouseHelper.grabMouseCursor();
-                    }
-                }
-                return;
+                if (!Mouse.isButtonDown(0)) waitingForRelease = false;
             }
         }
 

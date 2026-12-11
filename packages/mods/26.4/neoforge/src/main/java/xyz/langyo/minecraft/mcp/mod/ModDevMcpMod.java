@@ -137,7 +137,7 @@ public class ModDevMcpMod {
 
     @net.neoforged.bus.api.SubscribeEvent
     public void onScreenClick(net.neoforged.neoforge.client.event.ScreenEvent.MouseButtonPressed.Pre event) {
-        if (event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY())) {
+        if (event.getButton() == xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton() && clickOverlay((int) event.getMouseX(), (int) event.getMouseY())) {
             event.setCanceled(true);
         }
     }
@@ -147,7 +147,7 @@ public class ModDevMcpMod {
     }
     @net.neoforged.bus.api.SubscribeEvent
     public void onInputMouseButton(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre event) {
-        if (event.getButton() == 0 && event.getAction() == 1 && hudClick()) {
+        if (event.getButton() == xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton() && event.getAction() == 1 && hudClick()) {
             event.setCanceled(true);
         }
     }

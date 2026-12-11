@@ -1,11 +1,7 @@
 package xyz.langyo.minecraft.mcp.common;
 
-import java.awt.Robot;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -21,17 +17,16 @@ public final class ControlModeHelper {
     private static volatile int overlayTransferX = -999, overlayTransferY = -999, overlayTransferW, overlayTransferH;
 
     private static volatile boolean mouseReleaseActive = false;
+    /** Where an era module stands in for vanilla's mouse helper while
+     *  control mode lasts - the Forge builds up to 1.12.2 - it puts vanilla's
+     *  own back through this, on every way out of control mode, before the
+     *  mouse is handed to the player through it. */
+    private static volatile Runnable vanillaMouseRestore;
+    /** Brings back the pause menu an era module swallowed while control mode
+     *  lasted; the test stands in for vanilla's screen. */
+    private static volatile java.util.function.Consumer<Object> pauseMenuRestore = ReflectionHelper::openPauseMenu;
     private static volatile boolean waitingForRelease = false;
     private static volatile boolean tickHookActive = false;
-
-    private static int GLFW_CURSOR_VAL = -1;
-    private static int GLFW_CURSOR_NORMAL_VAL = -1;
-    private static boolean cursorCacheInit = false;
-    private static Field mouseGrabbedField = null;
-    private static Field accumulatedDXField = null;
-    private static Field accumulatedDYField = null;
-    private static boolean mouseFieldsInit = false;
-    private static boolean hadScreenOnEnter = false;
     // Set by the era modules when they cancel a pause-menu GUI while MCP
     // control mode is active (anti-pause). Exiting control mode then
     // reopens the pause menu so the user's screen is not swallowed
@@ -69,103 +64,92 @@ public final class ControlModeHelper {
         try {
             mcpControlMode = true;
             mcpControlModeEnterTime = System.currentTimeMillis();
-            try {
-                Object s = ReflectionCache.getCurrentScreen(mc);
-                hadScreenOnEnter = (s != null);
-            } catch (Exception ignored) {}
             pauseMenuSuppressed = false;
             mouseReleaseActive = false;
-            forceCursorAndReleaseMouse(mc);
+            // The cursor is freed here and then on every client tick by
+            // CursorGuard, for as long as control mode lasts.
+            CursorGuard.takeOver(mc);
             logModEvent("enter_control_mode", "MCP took control");
             ReflectionHelper.dbg(tickHookActive
-                ? "enterMcpControlMode: cursor forced to NORMAL"
-                : "enterMcpControlMode: cursor forced to NORMAL, no tick hook observed yet");
-            return JsonHelper.builder().put("control_mode", true).put("platform", "internal").put("hook", tickHookActive).build();
+                ? "enterMcpControlMode: cursor guard active"
+                : "enterMcpControlMode: cursor guard active, no tick hook observed yet");
+            return JsonHelper.builder().put("control_mode", true).put("platform", "internal").put("hook", tickHookActive)
+                .put("cursor", CursorGuard.liveCursorMode(mc)).build();
         } catch (Exception e) { return JsonHelper.error(e.getMessage()); }
     }
 
     public static String exitMcpControlMode(Object mc) {
+        return exitMcpControlMode(mc, false);
+    }
+
+    /**
+     * Leaves control mode and hands the game back to vanilla.
+     *
+     * The game may only take the cursor as the player's own doing. When the
+     * player clicked the overlay inside the game with a world loaded and no
+     * screen open, that is the state vanilla holds the mouse in, so it is
+     * handed over the vanilla way. Everywhere else - a menu, the title
+     * screen, and every exit an agent asked for over the API - the cursor
+     * stays free and vanilla takes it on the player's next click, instead of
+     * the grab this used to force on every exit: it warped the player's
+     * desktop cursor into the window centre and confined it there, behind a
+     * menu or behind other windows, with no click of theirs to blame.
+     */
+    public static String exitMcpControlMode(Object mc, boolean playerHandover) {
         try {
             mcpControlMode = false;
             mcpControlModeExitTime = System.currentTimeMillis();
             logModEvent("exit_control_mode", "Manual control restored");
             mouseReleaseActive = false;
             waitingForRelease = true;
-            if (McpConfig.isBackgroundInputMode()) {
-                // Background input mode: never lock or confine the OS cursor
-                // (issue #54) - GLFW would centre and ClipCursor the user's
-                // desktop cursor even though the window is in the background.
+            Runnable restore = vanillaMouseRestore;
+            if (restore != null) {
                 try {
-                    Object mh = ReflectionCache.getMouseHandler(mc);
-                    if (mh != null) {
-                        initMouseFields(mh);
-                        if (mouseGrabbedField != null) {
-                            mouseGrabbedField.setBoolean(mh, false);
-                        }
-                    }
-                } catch (Exception ignored) {}
-                ReflectionHelper.dbg("exitMcpControlMode: background input mode, OS cursor untouched");
-            } else if (ReflectionCache.LWJGL3) {
-                try {
-                    Object mh = ReflectionCache.getMouseHandler(mc);
-                    if (mh != null) {
-                        initMouseFields(mh);
-                        for (Method m : mh.getClass().getMethods()) {
-                            String n = m.getName();
-                            if (m.getParameterCount() == 0 && (n.equals("lockCursor") || n.equals("method_1611") || n.equals("func_224798_b") || n.equals("grabMouse"))) {
-                                m.setAccessible(true);
-                                m.invoke(mh);
-                                break;
-                            }
-                        }
-                        if (mouseGrabbedField != null) {
-                            mouseGrabbedField.setBoolean(mh, true);
-                        }
-                    }
-                    long handle = WindowHelper.getWindowHandle(mc);
-                    if (handle != 0) {
-                        initCursorCache();
-                        int GLFW_CURSOR_DISABLED = 212995;
-                        try {
-                            Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
-                            GLFW_CURSOR_DISABLED = glfw.getField("GLFW_CURSOR_DISABLED").getInt(null);
-                        } catch (Exception ignored) {}
-                        Method glfwSetInputMode = ReflectionCache.getGlfwSetInputModeMethod();
-                        if (glfwSetInputMode != null) {
-                            glfwSetInputMode.invoke(null, handle, GLFW_CURSOR_VAL, GLFW_CURSOR_DISABLED);
-                        }
-                    }
-                    ReflectionHelper.dbg("exitMcpControlMode: locked cursor via lockCursor + GLFW_CURSOR_DISABLED");
-                } catch (Exception ce) {
-                    ReflectionHelper.dbg("exitMcpControlMode: failed: " + ce.getMessage());
+                    restore.run();
+                } catch (Throwable t) {
+                    ReflectionHelper.dbg("exitMcpControlMode: vanilla's mouse helper not put back: " + t);
                 }
+            }
+            boolean handOver = playerHandover && !McpConfig.isBackgroundInputMode() && CursorGuard.vanillaWouldGrab(mc);
+            boolean handedOver = handOver && CursorGuard.grabLikeVanilla(mc);
+            if (handedOver) {
+                ReflectionHelper.dbg("exitMcpControlMode: player clicked back into the game, mouse handed over as vanilla holds it");
             } else {
-                try {
-                    Class<?> mouseClass = Class.forName("org.lwjgl.input.Mouse");
-                    mouseClass.getMethod("setGrabbed", boolean.class).invoke(null, true);
-                    ReflectionHelper.dbg("exitMcpControlMode LWJGL2: cursor grabbed");
-                } catch (Exception e) {
-                    ReflectionHelper.dbg("exitMcpControlMode LWJGL2: " + e.getMessage());
-                }
+                CursorGuard.release(mc, false);
+                ReflectionHelper.dbg(handOver
+                    ? "exitMcpControlMode: vanilla grab not found, cursor left free for the player's next click"
+                    : "exitMcpControlMode: cursor left free, the player's next click in the game takes it");
             }
             ReflectionHelper.dbg("exitMcpControlMode: OFF");
             // If the era module canceled a pause menu while we were in
             // control mode (anti-pause behavior), bring the user's menu back
             // instead of leaving them with a swallowed screen (issue #76 B8).
+            // Not over a game the player has just taken back by hand: they
+            // clicked to play, and the menu would open the moment the mouse
+            // was handed over, and take it out of their hands again.
             if (pauseMenuSuppressed) {
                 pauseMenuSuppressed = false;
-                try {
-                    Object s = ReflectionCache.getCurrentScreen(mc);
-                    if (s == null) {
-                        ReflectionHelper.openPauseMenu(mc);
-                        ReflectionHelper.dbg("exitMcpControlMode: restored suppressed pause menu");
+                if (handedOver) {
+                    ReflectionHelper.dbg("exitMcpControlMode: the player took the game back, the pause menu they asked for before is not opened over their play");
+                } else {
+                    try {
+                        Object s = ReflectionCache.getCurrentScreen(mc);
+                        if (s == null) {
+                            pauseMenuRestore.accept(mc);
+                            ReflectionHelper.dbg("exitMcpControlMode: restored suppressed pause menu");
+                        }
+                    } catch (Exception e) {
+                        ReflectionHelper.dbg("exitMcpControlMode: pause menu restore failed: " + e.getMessage());
                     }
-                } catch (Exception e) {
-                    ReflectionHelper.dbg("exitMcpControlMode: pause menu restore failed: " + e.getMessage());
                 }
             }
-            return JsonHelper.kv("control_mode", false);
+            return JsonHelper.builder().put("control_mode", false).put("cursor", CursorGuard.liveCursorMode(mc)).build();
         } catch (Exception e) { return JsonHelper.error(e.getMessage()); }
+    }
+
+    /** The cursor mode as the guard last read it on the render thread. */
+    private static String cursorModeForStatus() {
+        return tickHookActive ? CursorGuard.lastCursorMode() : "never-run";
     }
 
     public static void setOverlayButtonBounds(int rx, int ry, int rw, int rh, int mx, int my, int mw, int mh) {
@@ -209,7 +193,8 @@ public final class ControlModeHelper {
         boolean hitMenu = guiX >= overlayMenuX && guiX <= overlayMenuX + overlayMenuW
                        && guiY >= overlayMenuY && guiY <= overlayMenuY + overlayMenuH;
         if (hitResume) {
-            exitMcpControlMode(mc);
+            // The player clicked inside the game to take it back.
+            exitMcpControlMode(mc, true);
             return "resume_manual";
         }
         if (hitMenu) {
@@ -221,6 +206,14 @@ public final class ControlModeHelper {
     }
 
     public static boolean isMouseReleaseActive() { return mouseReleaseActive; }
+
+    public static void setVanillaMouseRestore(Runnable restore) {
+        vanillaMouseRestore = restore;
+    }
+
+    static void setPauseMenuRestore(java.util.function.Consumer<Object> restore) {
+        pauseMenuRestore = restore;
+    }
 
     private static volatile Field missTimeField;
     private static volatile boolean missTimeReported;
@@ -242,7 +235,12 @@ public final class ControlModeHelper {
                 for (Field cand : ReflectionCache.getAllFields(mc.getClass())) {
                     String n = cand.getName();
                     if (cand.getType() != int.class || Modifier.isStatic(cand.getModifiers())) continue;
-                    if (n.equals("missTime") || n.equals("attackCooldown") || n.equals("field_1771")) {
+                    // field_71429_W and f_91078_ are the SRG ids of it on the
+                    // Forge builds from 1.13.2 to 1.16.4 and from 1.16.5 to
+                    // 1.20.4 (read from the same tables as the ids in
+                    // CursorGuard).
+                    if (n.equals("missTime") || n.equals("attackCooldown") || n.equals("field_1771")
+                        || n.equals("field_71429_W") || n.equals("f_91078_")) {
                         cand.setAccessible(true);
                         f = cand;
                         missTimeField = cand;
@@ -266,184 +264,72 @@ public final class ControlModeHelper {
         // Latches once the era entry's client-tick handler has actually run,
         // so the control-mode status reports a real hook state (issue #45).
         tickHookActive = true;
-        // In background input mode the un-grab guard also runs outside MCP
-        // control mode: vanilla re-grabs the cursor on screen open/close and
-        // would confine the user's desktop cursor via GLFW (issue #54).
-        if (!mcpControlMode && !McpConfig.isBackgroundInputMode()) return;
+        // In control mode the guard owns the cursor. In background input mode
+        // it also runs outside control mode: vanilla grabs the cursor on
+        // screen open/close and would confine the user's desktop cursor
+        // (issue #54).
         try {
-            if (ReflectionCache.LWJGL3 && mcpControlMode) {
-                forceCursorAndReleaseMouse(mc);
-            } else if (ReflectionCache.LWJGL3) {
-                releaseConfinedCursorIfDisabled(mc);
-            }
-            Object mouseHandler = ReflectionCache.getMouseHandler(mc);
-            if (mouseHandler != null) {
-                initMouseFields(mouseHandler);
-                if (mouseGrabbedField != null && mouseGrabbedField.getBoolean(mouseHandler)) {
-                    mouseGrabbedField.setBoolean(mouseHandler, false);
-                }
-                if (accumulatedDXField != null) accumulatedDXField.setDouble(mouseHandler, 0.0);
-                if (accumulatedDYField != null) accumulatedDYField.setDouble(mouseHandler, 0.0);
-            }
-        } catch (Exception e) {
+            CursorGuard.tick(mc, mcpControlMode || McpConfig.isBackgroundInputMode());
+        } catch (Throwable e) {
+            CursorGuard.recordError(e);
             ReflectionHelper.dbg("tickMcpControlMode: " + e.getMessage());
         }
     }
 
+    /** What the last guard pass saw: "normal" / "hidden" / "disabled" /
+     *  "unknown", or "never-run" before the first guard tick. */
+    public static String getLastCursorMode() {
+        return cursorModeForStatus();
+    }
+
+    /** How many grabs the guard has undone since the game started. */
+    public static int getGrabsReleased() { return CursorGuard.grabsReleased(); }
+
+    /** The last error the cursor guard hit, or "" while it hit none. It is
+     *  never cleared: one that happened once stays visible. */
+    public static String getLastGuardError() { return CursorGuard.lastGuardError(); }
+
+    /** How many errors the cursor guard has hit since the game started: one
+     *  that keeps growing says the error is still happening. */
+    public static int getGuardErrors() { return CursorGuard.guardErrors(); }
+
+    /** Frees the cursor for the player. Where the game had it, the cursor
+     *  shows up again where vanilla's own release puts it - at the window
+     *  centre, or on the LWJGL 2 clients where LWJGL 2 had it when the grab
+     *  began. Vanilla holds it again from its next grab of its own. */
     public static String releaseMouse(Object mc) {
         ReflectionCache.initClassCache();
+        boolean released = CursorGuard.release(mc, false);
+        mouseReleaseActive = true;
+        return JsonHelper.builder().put("mouse_released", true).put("released_grab", released)
+            .put("continuous", true).put("cursor", CursorGuard.lastCursorMode()).build();
+    }
+
+    /** close_screen, a tool that answers outside control mode as well, where
+     *  the guard makes no pass: vanilla takes the mouse when a screen closes
+     *  on a world in a window that is in front, and the agent's call would
+     *  take the user's cursor that way. So the grab is undone the moment the
+     *  screen has closed, and the cursor is back where it was; the player's
+     *  next click in the window takes the mouse, as after an exit over the
+     *  API. In control mode, and in background input mode, this is the grab
+     *  the next pass of the guard would undo, only sooner. On the render
+     *  thread, as the close is. */
+    public static String closeScreenAsAgent(Object mc, java.util.function.Supplier<String> close) {
+        int[] cursor = CursorGuard.desktopPosition();
         try {
-            long handle = WindowHelper.getWindowHandle(mc);
-            if (handle != 0 && ReflectionCache.LWJGL3) {
-                Method glfwSetInputMode = ReflectionCache.getGlfwSetInputModeMethod();
-                if (glfwSetInputMode != null) {
-                    glfwSetInputMode.invoke(null, handle, ReflectionCache.getGlfwCursor(), ReflectionCache.getGlfwCursorNormal());
-                } else {
-                    Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
-                    glfw.getMethod("glfwSetInputMode", long.class, int.class, int.class)
-                        .invoke(null, handle, glfw.getField("GLFW_CURSOR").getInt(null), glfw.getField("GLFW_CURSOR_NORMAL").getInt(null));
-                }
-            } else {
-                // No verified GLFW window: LWJGL2 Mouse API instead of a
-                // fabricated handle (issue #76 B7).
-                try {
-                    Class<?> mouseClass = Class.forName("org.lwjgl.input.Mouse");
-                    mouseClass.getMethod("setGrabbed", boolean.class).invoke(null, false);
-                } catch (Exception e) {
-                    ReflectionHelper.dbg("releaseMouse LWJGL2: " + e.getMessage());
-                }
-            }
-            Object mouseHandler = ReflectionCache.getMouseHandler(mc);
-            if (mouseHandler != null) {
-                for (Field f : ReflectionCache.getAllFields(mouseHandler.getClass())) {
-                    String fn = f.getName().toLowerCase();
-                    if (fn.contains("grabbed") && f.getType() == boolean.class) {
-                        f.setAccessible(true);
-                        f.setBoolean(mouseHandler, false);
-                    }
-                }
-            }
-            mouseReleaseActive = true;
-            return JsonHelper.builder().put("mouse_released", true).put("continuous", true).build();
-        } catch (Exception e) {
-            return JsonHelper.error(e.getMessage());
-        }
-    }
-
-    static void forceCursorAndReleaseMouse(Object mc) throws Exception {
-        long handle = 0;
-        if (ReflectionCache.LWJGL3) {
-            // Only touch GLFW with a handle that came from a verified window
-            // object; a fabricated handle crashes glfwSetInputMode natively
-            // (issue #76 B7, Cleanroom 1.12.2 LWJGL3 has no Window object).
-            handle = WindowHelper.getWindowHandle(mc);
-            if (handle != 0) {
-                initCursorCache();
-                Method glfwSetInputMode = ReflectionCache.getGlfwSetInputModeMethod();
-                if (glfwSetInputMode != null) {
-                    glfwSetInputMode.invoke(null, handle, GLFW_CURSOR_VAL, GLFW_CURSOR_NORMAL_VAL);
-                }
-            }
-        }
-        if (handle == 0) {
-            // No real GLFW window object (LWJGL2 eras, or LWJGL3 runtimes
-            // without a Window holder): fall back to the LWJGL2 Mouse API.
+            return close.get();
+        } finally {
             try {
-                Class<?> mouseClass = Class.forName("org.lwjgl.input.Mouse");
-                Method setGrabbed = mouseClass.getMethod("setGrabbed", boolean.class);
-                setGrabbed.invoke(null, false);
-            } catch (Exception e) {
-                ReflectionHelper.dbg("forceCursor LWJGL2: " + e.getMessage());
+                CursorGuard.agentClosedScreen(mc, cursor);
+            } catch (Throwable e) {
+                CursorGuard.recordError(e);
+                ReflectionHelper.dbg("closeScreenAsAgent: " + e.getMessage());
             }
-        }
-        Object mouseHandler = ReflectionCache.getMouseHandler(mc);
-        if (mouseHandler != null) {
-            initMouseFields(mouseHandler);
-            if (mouseGrabbedField != null) mouseGrabbedField.setBoolean(mouseHandler, false);
-            if (accumulatedDXField != null) accumulatedDXField.setDouble(mouseHandler, 0.0);
-            if (accumulatedDYField != null) accumulatedDYField.setDouble(mouseHandler, 0.0);
         }
     }
 
-    private static void initCursorCache() throws Exception {
-        if (cursorCacheInit) return;
-        ReflectionCache.initClassCache();
-        GLFW_CURSOR_VAL = ReflectionCache.getGlfwCursor();
-        GLFW_CURSOR_NORMAL_VAL = ReflectionCache.getGlfwCursorNormal();
-        cursorCacheInit = true;
-    }
-
-    /**
-     * Background input mode only: if vanilla put the GLFW cursor into
-     * DISABLED (which centres and ClipCursor-confines the user's desktop
-     * cursor even for a background window, issue #54), flip it back to
-     * NORMAL so the user keeps control of their cursor.
-     */
-    private static void releaseConfinedCursorIfDisabled(Object mc) {
-        try {
-            long handle = WindowHelper.getWindowHandle(mc);
-            if (handle == 0) return;
-            initCursorCache();
-            int mode;
-            try {
-                java.lang.reflect.Method getMode = ReflectionCache.getGlfwClass().getMethod("glfwGetInputMode", long.class, int.class);
-                mode = (Integer) getMode.invoke(null, handle, GLFW_CURSOR_VAL);
-            } catch (Exception e) {
-                return;
-            }
-            if (mode == ReflectionCache.getGlfwCursorDisabled()) {
-                Method setMode = ReflectionCache.getGlfwSetInputModeMethod();
-                if (setMode != null) {
-                    setMode.invoke(null, handle, GLFW_CURSOR_VAL, GLFW_CURSOR_NORMAL_VAL);
-                    ReflectionHelper.dbg("background mode: released vanilla cursor confinement");
-                }
-            }
-        } catch (Exception e) {
-            ReflectionHelper.dbg("releaseConfinedCursorIfDisabled: " + e.getMessage());
-        }
-    }
-
-    private static void initMouseFields(Object mouseHandler) throws Exception {
-        if (mouseFieldsInit) return;
-        mouseFieldsInit = true;
-        List<Field> booleanFields = new ArrayList<>();
-        for (Field f : ReflectionCache.getAllFields(mouseHandler.getClass())) {
-            String fn = f.getName().toLowerCase();
-            if (f.getType() == boolean.class && (fn.contains("grabbed") || fn.contains("cursorlocked"))) {
-                f.setAccessible(true);
-                mouseGrabbedField = f;
-                ReflectionHelper.dbg("cursor: found mouseGrabbed=" + f.getName());
-            }
-            if (f.getType() == double.class && (fn.contains("accumulateddx") || fn.contains("cursordeltax"))) {
-                f.setAccessible(true);
-                accumulatedDXField = f;
-                ReflectionHelper.dbg("cursor: found accDX=" + f.getName());
-            }
-            if (f.getType() == double.class && (fn.contains("accumulateddy") || fn.contains("cursordeltay"))) {
-                f.setAccessible(true);
-                accumulatedDYField = f;
-                ReflectionHelper.dbg("cursor: found accDY=" + f.getName());
-            }
-            if (f.getType() == boolean.class && fn.contains("cursor")) {
-                booleanFields.add(f);
-            }
-        }
-        if (mouseGrabbedField == null) {
-            for (Field f : ReflectionCache.getAllFields(mouseHandler.getClass())) {
-                if (f.getType() == boolean.class) {
-                    f.setAccessible(true);
-                    booleanFields.add(f);
-                    ReflectionHelper.dbg("cursor: candidate boolean field: " + f.getName());
-                }
-            }
-            if (booleanFields.size() == 1) {
-                mouseGrabbedField = booleanFields.get(0);
-                ReflectionHelper.dbg("cursor: using sole boolean field as mouseGrabbed: " + mouseGrabbedField.getName());
-            }
-        }
-        if (mouseGrabbedField == null) {
-            ReflectionHelper.dbg("cursor: WARNING - mouseGrabbedField not found, camera rotation suppression will not work");
-        }
+    public static String closeScreenAsAgent(Object mc) {
+        return closeScreenAsAgent(mc, () -> ReflectionHelper.closeScreen(mc));
     }
 
     public static String getMcpControlPauseTransferTranslationKey() { return "mcpmod.control.transfer"; }

@@ -256,6 +256,18 @@ public class McpHttpServer {
         sb.append(",\"instanceId\":\"").append(esc(instanceId)).append("\"");
         sb.append(",\"instanceReady\":").append(instanceReady);
         sb.append(",\"uptime\":").append(String.format(java.util.Locale.ROOT, "%.1f", uptime));
+        // Cursor-guard self-diagnosis: what the last render-thread guard pass
+        // saw and did. The fields are volatiles written on the render thread,
+        // so the HTTP thread never touches the window system.
+        sb.append(",\"controlMode\":").append(ControlModeHelper.isMcpControlMode());
+        sb.append(",\"cursor\":\"").append(esc(ControlModeHelper.getLastCursorMode())).append("\"");
+        sb.append(",\"cursorBackend\":\"").append(esc(CursorGuard.backendName())).append("\"");
+        sb.append(",\"grabsReleased\":").append(ControlModeHelper.getGrabsReleased());
+        sb.append(",\"cursorRestores\":").append(CursorGuard.cursorRestores());
+        String guardError = ControlModeHelper.getLastGuardError();
+        if (!guardError.isEmpty()) sb.append(",\"guardError\":\"").append(esc(guardError)).append("\"");
+        sb.append(",\"guardErrors\":").append(ControlModeHelper.getGuardErrors());
+        sb.append(",\"backgroundInput\":").append(McpConfig.isBackgroundInputMode());
         sb.append("}");
         return sb.toString();
     }

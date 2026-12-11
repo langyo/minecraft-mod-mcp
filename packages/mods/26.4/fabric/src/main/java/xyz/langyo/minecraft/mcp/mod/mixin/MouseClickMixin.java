@@ -19,7 +19,9 @@ public abstract class MouseClickMixin {
     private void onButton(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
         try {
             if (action != GLFW_PRESS && action != GLFW_RELEASE) return;
-            if (info.button() != 0) return;
+            // SDL numbers the buttons from 1: the left one is 1 here, where
+            // the GLFW lanes see 0.
+            if (info.button() != xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton()) return;
             ModDevMcpMod mod = ModDevMcpMod.INSTANCE;
             if (mod == null) return;
             Minecraft mc = Minecraft.getInstance();
