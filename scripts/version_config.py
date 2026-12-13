@@ -188,6 +188,29 @@ ALL_VERSIONS = {
     # 7.0.42-but-7.0.40-still-suffices and MDG
     # 2.0.150-but-2.0.147-still-suffices. The root wrapper (common library)
     # took its newest same-line patch, 8.14.8 -> 8.14.9.
+    # 2026-12-14 sweep: the 26.2 Forge pin moved to the recommended 65.1.8
+    # (stops registering the client ForgeConfig on the dedicated server,
+    # #10935) and the 26.4 Forge floor moved from day-zero 67.0.0 to 67.0.4
+    # (fixes Gui.setScreen so Screen.removed() and ScreenEvent.Closing fire,
+    # #10934, plus the particle/firework crash #10933 and client registries).
+    # Everything else is current under the floor-pin rule — MC latest release
+    # still 26.4 (26.4.1-rc-1 pre-release only), every other Forge recommended
+    # pin, every NeoForge line (26.4.0.31-beta is the newest 26.4 beta, a
+    # compatible build above the 26.4.0.15-beta floor), fabric loader 0.20.1,
+    # every yarn pin, FG7 7.0.42-but-7.0.40-still-suffices, MDG
+    # 2.0.150-but-2.0.147-still-suffices, fabric-loom
+    # 1.20.2-but-1.19.7-still-suffices and every Gradle wrapper patch line.
+    # 2026-12-16 sweep: the 26.2 Forge pin moved to the recommended 65.1.9
+    # (fixes loading default configs when connecting to vanilla servers) and
+    # the 26.4 Forge floor to 67.0.5 (the same vanilla-server fix on the
+    # 26.4 line). Everything else is current under the floor-pin rule — MC
+    # latest release still 26.4 (26.4.1-rc-3 pre-release only), every other
+    # Forge recommended pin, every NeoForge line (26.4.0.34-beta is the
+    # newest 26.4 beta, a compatible build above the 26.4.0.15-beta floor),
+    # fabric loader 0.20.1, every yarn pin, FG7
+    # 7.0.42-but-7.0.40-still-suffices, MDG
+    # 2.0.150-but-2.0.147-still-suffices, fabric-loom
+    # 1.20.2-but-1.19.7-still-suffices and every Gradle wrapper patch line.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -350,8 +373,8 @@ ALL_VERSIONS = {
     # MC 26.x ships unobfuscated (intermediary is a fixed "0.0.0"), so Fabric
     # needs no yarn mappings there — only a loader pin. fabric_unobfuscated
     # switches the generator to the no-mappings loom 1.17 template.
-    "26.2":   {"forge": "26.2-65.1.7",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.2",
-               "version_id": "26.2-forge-65.1.7",
+    "26.2":   {"forge": "26.2-65.1.9",                     "fg_era": "fg7",  "java": 25, "mappings": "official_26.2",
+               "version_id": "26.2-forge-65.1.9",
                # 26.2.0.90 carries the same HolderSet.contents visibility
                # change as 26.3, so it needs MDG >= 2.0.147 like 26.3.
                "neoforge": "26.2.0.95", "mdg": "2.0.147",
@@ -504,17 +527,20 @@ ALL_VERSIONS = {
                "neoforge": "26.3.0.119", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
     # MC 26.4 released 2026-12-08 (Java 25, assets index 36). Forge's first
-    # 26.4 build is 26.4-67.0.0 ("26.4 Update", published 2026-12-10): the
-    # line's Forge lane follows it, and version_id takes the
+    # 26.4 build was 26.4-67.0.0 ("26.4 Update", published 2026-12-10), and on
+    # 2026-12-14 the floor moved to 26.4-67.0.4 (fixes Gui.setScreen so
+    # Screen.removed() and ScreenEvent.Closing fire, #10934, and the
+    # particle/firework crash #10933), and on 2026-12-16 to 26.4-67.0.5
+    # (fixes connecting to vanilla servers); version_id takes the
     # <mc>-forge-<version> shape like every other line that ships Forge (it
     # is also the id the installer writes into its version JSON). NeoForge's
     # 26.4 line is still beta-only — it opened with the 26.4.0.0-beta "Port
-    # to 26.4" (#3748), and the pin tracks the newest build of the line, the
-    # same beta-pin precedent as 26.3 on its 26.3.0.26-beta (PR #38) — and it
-    # still needs MDG >= 2.0.147. Fabric loader 0.20.1, unobfuscated MC 26.x
-    # era (intermediary fixed at 0.0.0, no yarn). 2026-12-11.
-    "26.4":   {"forge": "26.4-67.0.0",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.4",
-               "version_id": "26.4-forge-67.0.0",
+    # to 26.4" (#3748), and the floor sits at 26.4.0.15-beta (builds above the
+    # floor run automatically under the floor-pin rule) — and it still needs
+    # MDG >= 2.0.147. Fabric loader 0.20.1, unobfuscated MC 26.x era
+    # (intermediary fixed at 0.0.0, no yarn). 2026-12-16.
+    "26.4":   {"forge": "26.4-67.0.5",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.4",
+               "version_id": "26.4-forge-67.0.5",
                "neoforge": "26.4.0.15-beta", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
 }

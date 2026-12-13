@@ -501,10 +501,10 @@
       "mdg": "2.0.141"
     },
     "26_2": {
-      "forge": "26.2-65.1.7",
+      "forge": "26.2-65.1.9",
       "fg_era": "fg7",
       "java": 25,
-      "version_id": "26.2-forge-65.1.7",
+      "version_id": "26.2-forge-65.1.9",
       "mappings": "official_26.2",
       "fabric_loader": "0.20.1",
       "neoforge": "26.2.0.95",
@@ -521,10 +521,10 @@
       "mdg": "2.0.147"
     },
     "26_4": {
-      "forge": "26.4-67.0.0",
+      "forge": "26.4-67.0.5",
       "fg_era": "fg7",
       "java": 25,
-      "version_id": "26.4-forge-67.0.0",
+      "version_id": "26.4-forge-67.0.5",
       "mappings": "official_26.4",
       "fabric_loader": "0.20.1",
       "neoforge": "26.4.0.15-beta",
