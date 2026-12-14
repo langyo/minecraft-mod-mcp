@@ -135,8 +135,9 @@ describe("getVersionForLoader", () => {
     install("26.3-forge-66.0.11", "26.3", FORGE);
     install("26.3-forge-66.0.12", "26.3", FORGE);
     install("26.3-forge-66.1.11", "26.3", FORGE);
+    install("26.3-forge-66.1.12", "26.3", FORGE);
     const { data, getVersionForLoader } = await load();
-    expect(getVersionForLoader(data, "26.3", "forge")).toBe("26.3-forge-66.1.11");
+    expect(getVersionForLoader(data, "26.3", "forge")).toBe("26.3-forge-66.1.12");
   });
 
   it("launches the pinned Fabric loader over an older one", async () => {

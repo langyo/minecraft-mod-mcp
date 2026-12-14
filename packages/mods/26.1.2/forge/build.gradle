@@ -36,7 +36,7 @@ sourceSets.main.java.srcDir '../../../common/src/main/java'
 sourceSets.main.resources.srcDir '../../../common/src/main/resources'
 
 dependencies {
-    implementation minecraft.dependency('net.minecraftforge:forge:26.1.2-64.1.5')
+    implementation minecraft.dependency('net.minecraftforge:forge:26.1.2-64.1.7')
     implementation('org.java-websocket:Java-WebSocket:1.6.0') { exclude group: 'org.slf4j' }
 }
 
