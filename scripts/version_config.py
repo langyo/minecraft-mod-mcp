@@ -341,8 +341,11 @@ ALL_VERSIONS = {
     # and 1.20.6 50.2.15 likewise), every other NeoForge line, fabric
     # loader 0.20.1, every yarn pin, FG7 7.0.40 and
     # MDG 2.0.148-but-2.0.147-still-suffices — is current.
-    "26.1.2": {"forge": "26.1.2-64.1.5",                   "fg_era": "fg7",  "java": 25, "mappings": "official_26.1.2",
-               "version_id": "26.1.2-forge-64.1.5",
+    # 2026-12-15 sweep: the 26.1.2 Forge pin moved to the recommended 64.1.7
+    # (.6 fixes the missing forge config UI translation keys #10912, .7
+    # fixes loading default configs when connecting to vanilla servers).
+    "26.1.2": {"forge": "26.1.2-64.1.7",                   "fg_era": "fg7",  "java": 25, "mappings": "official_26.1.2",
+               "version_id": "26.1.2-forge-64.1.7",
                "neoforge": "26.1.2.130", "mdg": "2.0.141"},
     # MC 26.x ships unobfuscated (intermediary is a fixed "0.0.0"), so Fabric
     # needs no yarn mappings there — only a loader pin. fabric_unobfuscated
@@ -494,8 +497,10 @@ ALL_VERSIONS = {
     # treat straw beds as beds #10931, .11 fixes a placeholder syntax that
     # discarded message arguments #10916). MC 26.4 (released 2026-12-08) is
     # not part of this sweep.
-    "26.3":   {"forge": "26.3-66.1.11",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.3",
-               "version_id": "26.3-forge-66.1.11",
+    # 2026-12-15 sweep: the 26.3 Forge pin moved to the recommended 66.1.12
+    # (fixes connecting to vanilla servers).
+    "26.3":   {"forge": "26.3-66.1.12",                    "fg_era": "fg7",  "java": 25, "mappings": "official_26.3",
+               "version_id": "26.3-forge-66.1.12",
                "neoforge": "26.3.0.119", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
     # MC 26.4 released 2026-12-08 (Java 25, assets index 36). Forge's first
