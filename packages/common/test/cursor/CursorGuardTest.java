@@ -449,6 +449,19 @@ public final class CursorGuardTest {
         InputInjectionHelper.sendScroll(handle, 3.0);
         told = mouse.takeInput();
         check("scroll 3.0; ".equals(told), "the agent's scroll reaches the scroll callback and no other: " + told);
+        // The callbacks are taken by their names, not as whichever method of
+        // their shape the JVM hands out first: that order differs from one
+        // run of a JVM to the next (seen on JDK 8, 17, 21 and 25), and the
+        // handler of 26.2 has other methods of both shapes - a lambda for
+        // files dropped on the window, and the lambdas of the cursor
+        // position. So each rule is tried once more on an order of the
+        // test's own, by name, where the others of the shape come first.
+        java.lang.reflect.Method[] byName = mouse.getClass().getDeclaredMethods();
+        java.util.Arrays.sort(byName, java.util.Comparator.comparing(java.lang.reflect.Method::getName));
+        String press = ReflectionCache.pickMouseButtonMethod(byName).getName();
+        check(press.equals("onButton"), "a press goes to onButton where other methods of its shape come first: " + press);
+        String scroll = InputInjectionHelper.pickScrollCallback(byName).getName();
+        check(scroll.equals("onScroll"), "and a scroll to onScroll where lambdas of its shape come first: " + scroll);
         double turnX = mouse.accumulatedX();
         double turnY = mouse.accumulatedY();
         InputInjectionHelper.setCursorPos(handle, 120.0, 80.0);
@@ -646,9 +659,11 @@ public final class CursorGuardTest {
             "every reading of every thread is kept: " + (CursorGuard.readings() - before) + " of " + threads * each);
     }
 
-    /** The window system refuses to move the cursor: nothing was put back,
-     *  and the guard says so. Only the Win32 route answers a move, which the
-     *  LWJGL 2 clients do not have. */
+    /** The system refuses to move the cursor: nothing was put back, and the
+     *  guard says so, by reading the move back and finding the cursor where
+     *  it was. (The Win32 binding answers false of a refused move, and the
+     *  guard goes by the reading all the same, as it must for the LWJGL2
+     *  mouse, which says nothing: theMousePutsItBack.) */
     private static void aRefusedMove(FakeGame game) {
         FakeMouse mouse = game.mouse();
         ControlModeHelper.enterMcpControlMode(game);

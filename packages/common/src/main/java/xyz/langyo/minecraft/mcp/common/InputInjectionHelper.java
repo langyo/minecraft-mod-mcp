@@ -157,21 +157,8 @@ public final class InputInjectionHelper {
         if ((ReflectionCache.LWJGL3 || CursorGuard.isSdl()) && handle != 0) {
             try {
                 Object mouseHandler = ReflectionCache.getMouseHandler(ReflectionCache.getMinecraftInstance());
-                java.lang.reflect.Method named = null;
-                java.lang.reflect.Method fallback = null;
                 if (mouseHandler != null) {
-                    for (java.lang.reflect.Method m : mouseHandler.getClass().getDeclaredMethods()) {
-                        Class<?>[] pt = m.getParameterTypes();
-                        if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || pt.length != 3
-                            || pt[0] != long.class || pt[1] != double.class || pt[2] != double.class) continue;
-                        // onScroll is the scroll callback by name. The lambdas
-                        // of a GLFW-era setup have the same shape as well, and
-                        // so does the cursor-position one, so they are only
-                        // the fallback they always were.
-                        if (m.getName().equals("onScroll")) { named = m; break; }
-                        if (fallback == null && m.getName().startsWith("lambda$setup$")) fallback = m;
-                    }
-                    java.lang.reflect.Method target = named != null ? named : fallback;
+                    java.lang.reflect.Method target = pickScrollCallback(mouseHandler.getClass().getDeclaredMethods());
                     if (target != null) {
                         target.setAccessible(true);
                         target.invoke(mouseHandler, handle, 0.0, scrollY);
@@ -188,6 +175,26 @@ public final class InputInjectionHelper {
             if (r == null) return;
             r.mouseWheel((int) scrollY);
         } catch (Exception e) { System.err.println("[Input] sendScroll: " + e.getMessage()); }
+    }
+
+    /** The method a scroll goes through, out of the methods of a mouse
+     *  handler: onScroll by its name, else the first lambda of a GLFW-era
+     *  setup that has the shape of the callback, the fallback it always was
+     *  (the lambdas of the cursor position have that shape as well). The
+     *  methods are handed in as an array, for the test to try the rule on
+     *  an order of its own: a JVM hands the methods of a class out in an
+     *  order that differs from one run to the next (seen on JDK 8, 17, 21
+     *  and 25). */
+    static java.lang.reflect.Method pickScrollCallback(java.lang.reflect.Method[] methods) {
+        java.lang.reflect.Method fallback = null;
+        for (java.lang.reflect.Method m : methods) {
+            Class<?>[] pt = m.getParameterTypes();
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || pt.length != 3
+                || pt[0] != long.class || pt[1] != double.class || pt[2] != double.class) continue;
+            if (m.getName().equals("onScroll")) return m;
+            if (fallback == null && m.getName().startsWith("lambda$setup$")) fallback = m;
+        }
+        return fallback;
     }
 
     public static void sendMouseMoveInternal(long handle, double x, double y) {

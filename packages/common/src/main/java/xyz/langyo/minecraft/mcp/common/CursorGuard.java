@@ -744,12 +744,10 @@ final class CursorGuard {
         }
 
         public synchronized void move(int x, int y) throws Exception {
-            Object moved = setCursorPos.invoke(null, x, y);
-            // The raw entry answers a boolean, as a boolean or as JNI's int:
-            // a move that was refused moved nothing.
-            if (Boolean.FALSE.equals(moved) || (moved instanceof Number && ((Number) moved).intValue() == 0)) {
-                throw new IllegalStateException("SetCursorPos refused to move the cursor to " + x + ", " + y);
-            }
+            // The raw entry answers false, as a boolean or as JNI's int, and
+            // moves nothing where the system refuses the move: the read-back
+            // of the move says so (moveDesktopCursor).
+            setCursorPos.invoke(null, x, y);
         }
     }
 
