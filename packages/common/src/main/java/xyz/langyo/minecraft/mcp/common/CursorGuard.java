@@ -657,6 +657,20 @@ final class CursorGuard {
         return false;
     }
 
+    /** The three mouse fields initMouseFields resolves, after a fresh lookup
+     *  on the handler given: [grabbed, deltaX, deltaY], null entries where
+     *  the lookup found none. Called by the offline check through
+     *  reflection, so that the names it accepts stay covered without the
+     *  check living in this package. */
+    static Field[] resolveMouseFieldsForTest(Object mouseHandler) throws Exception {
+        mouseFieldsInit = false;
+        mouseGrabbedField = null;
+        accumulatedDXField = null;
+        accumulatedDYField = null;
+        initMouseFields(mouseHandler);
+        return new Field[]{mouseGrabbedField, accumulatedDXField, accumulatedDYField};
+    }
+
     private static boolean invokeNamed(Object target, String[] names) {
         for (Method m : target.getClass().getMethods()) {
             String n = m.getName();

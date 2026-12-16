@@ -405,18 +405,18 @@ public class OfflineCheck {
     }
 
     private static void mouse(String naming, Object mouse) throws Exception {
-        for (String name : new String[]{"mouseFieldsInit", "mouseGrabbedField", "accumulatedDXField", "accumulatedDYField"}) {
-            Field field = ControlModeHelper.class.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(null, name.equals("mouseFieldsInit") ? Boolean.FALSE : null);
-        }
-        Method init = ControlModeHelper.class.getDeclaredMethod("initMouseFields", Object.class);
-        init.setAccessible(true);
-        init.invoke(null, mouse);
+        // The field lookup lives in CursorGuard since the cursor guard took
+        // the cursor state over from ControlModeHelper. CursorGuard is
+        // package-private, so this reaches it through its test hook by
+        // reflection instead of putting every fake mouse in that package.
+        Class<?> guard = Class.forName("xyz.langyo.minecraft.mcp.common.CursorGuard");
+        Method resolve = guard.getDeclaredMethod("resolveMouseFieldsForTest", Object.class);
+        resolve.setAccessible(true);
+        Field[] found = (Field[]) resolve.invoke(null, mouse);
 
-        Object grabbed = fieldOf(ControlModeHelper.class, "mouseGrabbedField");
-        Object dx = fieldOf(ControlModeHelper.class, "accumulatedDXField");
-        Object dy = fieldOf(ControlModeHelper.class, "accumulatedDYField");
+        Field grabbed = found[0];
+        Field dx = found[1];
+        Field dy = found[2];
         equal(naming + ": the grabbed flag is found by its name", true,
                 grabbed != null && ((Field) grabbed).getBoolean(mouse));
         equal(naming + ": the x movement is found by its name", 1.5, dx == null ? null : ((Field) dx).getDouble(mouse));
