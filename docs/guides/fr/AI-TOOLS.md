@@ -150,7 +150,7 @@ flowchart LR
 
 ## Règles d'utilisation
 
-1. **Regardez avant de cliquer.** `get_screen_buttons` (ou `enumerate_widgets`) liste chaque bouton avec son ID et son libellé ; `click_button_id` vaut mieux que des coordonnées en pixels devinées sur une capture d'écran.
+1. **Regardez avant de cliquer.** `get_screen_buttons` liste chaque bouton avec son libellé et ses dimensions, et `enumerate_widgets` donne un index à chaque widget ; cliquez par cet index ou par les x et y du bouton. `click_button_id` ne fonctionne que jusqu'en 1.13.2 : depuis la 1.14, les boutons n'ont pas d'ID et l'outil le dit.
 
 2. **La saisie exige le mode de contrôle.** Chaque outil marqué *contrôle* ci-dessous échoue tant que `enter_control_mode` n'a pas réussi, et `exit_control_mode` rend le clavier et la souris à l'utilisateur.
 

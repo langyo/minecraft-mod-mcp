@@ -150,7 +150,7 @@ flowchart LR
 
 ## Reglas de operación
 
-1. **Mira antes de hacer clic.** `get_screen_buttons` (o `enumerate_widgets`) lista cada botón con su ID y su etiqueta; `click_button_id` supera a las coordenadas de píxel adivinadas desde una captura de pantalla.
+1. **Mira antes de hacer clic.** `get_screen_buttons` lista cada botón con su etiqueta y sus límites, y `enumerate_widgets` da un índice a cada widget; haz clic por ese índice o por las coordenadas x e y del botón. `click_button_id` solo funciona hasta 1.13.2: desde 1.14 los botones no tienen ID y la herramienta lo indica.
 
 2. **La entrada necesita el modo de control.** Todas las herramientas marcadas como *control* abajo fallan hasta que `enter_control_mode` tenga éxito, y `exit_control_mode` devuelve el teclado y el ratón al usuario.
 

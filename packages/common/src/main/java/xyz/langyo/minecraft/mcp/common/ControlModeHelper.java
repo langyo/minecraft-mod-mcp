@@ -406,20 +406,31 @@ public final class ControlModeHelper {
     private static void initMouseFields(Object mouseHandler) throws Exception {
         if (mouseFieldsInit) return;
         mouseFieldsInit = true;
+        // Besides their official names, the three fields are looked up by the
+        // names a production game gives them: field_198051_p, field_198048_m
+        // and field_198049_n in the Forge SRG names up to 1.16.5, f_91520_,
+        // f_91516_ and f_91517_ from 1.17.1 on, and field_1783, field_1789
+        // and field_1787 in a production Fabric game. The ids were read from
+        // the Forge mapping files of 1.14.4, 1.15.2, 1.16.1, 1.16.5, 1.17.1,
+        // 1.20.1 and 1.20.4, and from the intermediary files of 1.14.4, 1.15.2,
+        // 1.16.5 and 1.17.1 and the Yarn files of 1.18.2, 1.20.1 and 1.21.11.
         List<Field> booleanFields = new ArrayList<>();
         for (Field f : ReflectionCache.getAllFields(mouseHandler.getClass())) {
             String fn = f.getName().toLowerCase();
-            if (f.getType() == boolean.class && (fn.contains("grabbed") || fn.contains("cursorlocked"))) {
+            if (f.getType() == boolean.class && (fn.contains("grabbed") || fn.contains("cursorlocked")
+                    || fn.equals("f_91520_") || fn.equals("field_198051_p") || fn.equals("field_1783"))) {
                 f.setAccessible(true);
                 mouseGrabbedField = f;
                 ReflectionHelper.dbg("cursor: found mouseGrabbed=" + f.getName());
             }
-            if (f.getType() == double.class && (fn.contains("accumulateddx") || fn.contains("cursordeltax"))) {
+            if (f.getType() == double.class && (fn.contains("accumulateddx") || fn.contains("cursordeltax")
+                    || fn.equals("f_91516_") || fn.equals("field_198048_m") || fn.equals("field_1789"))) {
                 f.setAccessible(true);
                 accumulatedDXField = f;
                 ReflectionHelper.dbg("cursor: found accDX=" + f.getName());
             }
-            if (f.getType() == double.class && (fn.contains("accumulateddy") || fn.contains("cursordeltay"))) {
+            if (f.getType() == double.class && (fn.contains("accumulateddy") || fn.contains("cursordeltay")
+                    || fn.equals("f_91517_") || fn.equals("field_198049_n") || fn.equals("field_1787"))) {
                 f.setAccessible(true);
                 accumulatedDYField = f;
                 ReflectionHelper.dbg("cursor: found accDY=" + f.getName());
