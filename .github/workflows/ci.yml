@@ -192,6 +192,7 @@ jobs:
               26.4/forge
               26.4/neoforge
               26.4/fabric
+              26.4.1/fabric
     steps:
       - uses: actions/checkout@v7
 
@@ -406,10 +407,12 @@ jobs:
           # find matching GLX visual"), so the game never enters the world.
           # The lanes run green on a real display (see the 26.4 PR); restore
           # them once the runner offers a software Vulkan device or a GLX
-          # visual SDL3 accepts.
+          # visual SDL3 accepts. 26.4.1 is a hotfix of that engine and shares
+          # its fate.
           # - { mc_ver: "26.4",    loader: "forge",    jdk: "25" }
           # - { mc_ver: "26.4",    loader: "neoforge", jdk: "25" }
           # - { mc_ver: "26.4",    loader: "fabric",   jdk: "25" }
+          # - { mc_ver: "26.4.1",  loader: "fabric",   jdk: "25" }
     steps:
       - uses: actions/checkout@v7
       - name: Download all mod JARs

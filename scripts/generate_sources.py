@@ -1501,7 +1501,7 @@ PACK_MCMETA = """{
 # are the game's own pack_version read off each release's embedded
 # version.json: min_format = pack_version.resource_major (what our pack
 # declares) and max_format = pack_version.data_major (the newest format the
-# game reads). Verified against the 26.1.2/26.2/26.3/26.4 client jars.
+# game reads). Verified against the 26.1.2/26.2/26.3/26.4/26.4.1 client jars.
 PACK_MCMETA_26X = """{
   "pack": {
     "description": "ModDev MCP resources",
@@ -1518,6 +1518,8 @@ PACK_FORMAT_RANGES = {
     "26.2": (88, 107),
     "26.3": (97, 121),
     "26.4": (104, 129),
+    # 26.4.1 kept the formats of 26.4.
+    "26.4.1": (104, 129),
 }
 
 # (min_version, max_version, resource pack_format) — inclusive ranges, in

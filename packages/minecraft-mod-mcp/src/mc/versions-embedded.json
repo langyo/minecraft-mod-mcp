@@ -529,6 +529,14 @@
       "fabric_loader": "0.20.1",
       "neoforge": "26.4.0.15-beta",
       "mdg": "2.0.147"
+    },
+    "26_4_1": {
+      "forge": "",
+      "fg_era": "fg7",
+      "java": 25,
+      "version_id": "fabric-loader-0.20.1-26.4.1",
+      "mappings": "official_26.4.1",
+      "fabric_loader": "0.20.1"
     }
   },
   "api_groups": {
@@ -586,7 +594,8 @@
     "26_1_2": "mc26",
     "26_2": "mc26",
     "26_3": "mc26",
-    "26_4": "mc26"
+    "26_4": "mc26",
+    "26_4_1": "mc26"
   },
   "fabric_loom": {
     "1.7.2": "1.7-SNAPSHOT",
@@ -643,7 +652,8 @@
     "26.1.2": "1.7-SNAPSHOT",
     "26.2": "1.17-SNAPSHOT",
     "26.3": "1.17-SNAPSHOT",
-    "26.4": "1.19.7"
+    "26.4": "1.19.7",
+    "26.4.1": "1.19.7"
   },
   "neoforge_gradle": {
     "mdg_2_0_prefix": "2.0",
