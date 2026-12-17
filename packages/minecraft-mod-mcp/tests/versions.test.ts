@@ -166,7 +166,7 @@ describe("getVersionForLoader", () => {
   it("names the floor build when nothing is installed", async () => {
     const { data, getVersionForLoader } = await load();
     expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.15-beta");
-    expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.0");
+    expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.5");
     expect(getVersionForLoader(data, "26.4", "fabric")).toBe("fabric-loader-0.20.1-26.4");
   });
 
@@ -175,7 +175,7 @@ describe("getVersionForLoader", () => {
     install("26.3-forge-66.1.11", "26.3", FORGE);
     install("neoforge-26.3.0.119", "26.3", NEOFORGE);
     const { data, getVersionForLoader } = await load();
-    expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.0");
+    expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.5");
     expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.15-beta");
   });
 });
@@ -184,7 +184,8 @@ describe("isAcceptedLoaderBuild", () => {
   it("accepts the floor builds of every id shape the lanes install", async () => {
     const { data, getVersion, isAcceptedLoaderBuild, DEFAULT_FABRIC_LOADER_VERSION } = await load();
     const lanes: Array<[string, "forge" | "neoforge" | "fabric", string]> = [
-      ["26.4", "forge", "26.4-forge-67.0.0"],
+      ["26.2", "forge", "26.2-forge-65.1.9"],
+      ["26.4", "forge", "26.4-forge-67.0.5"],
       ["1.21.1", "forge", "1.21.1-Forge52.1.20"],
       ["1.7.2", "forge", "1.7.2-Forge10.12.1.1109"],
       ["1.8.9", "forge", "1.8.9-forge1.8.9-11.15.1.2318-1.8.9"],
@@ -204,15 +205,24 @@ describe("isAcceptedLoaderBuild", () => {
 
   it("accepts newer builds of the line and rejects older ones, by number", async () => {
     const { data, getVersion, isAcceptedLoaderBuild } = await load();
+    const info262 = getVersion(data, "26.2");
     const info263 = getVersion(data, "26.3");
     const info264 = getVersion(data, "26.4");
-    if (!info263 || !info264) throw new Error("no table entry for 26.x");
-    // Newer Forge builds of the 26.3 line run the jar compiled against 66.1.11.
+    if (!info262 || !info263 || !info264) throw new Error("no table entry for 26.x");
+    // Newer Forge builds of the 26.2/26.3/26.4 lines run the jar compiled against the floor.
+    expect(isAcceptedLoaderBuild("26.2-forge-65.1.9", "26.2", info262, "forge")).toBe(true);
+    expect(isAcceptedLoaderBuild("26.2-forge-65.2.0", "26.2", info262, "forge")).toBe(true);
     expect(isAcceptedLoaderBuild("26.3-forge-66.1.12", "26.3", info263, "forge")).toBe(true);
     expect(isAcceptedLoaderBuild("26.3-forge-66.2.0", "26.3", info263, "forge")).toBe(true);
+    expect(isAcceptedLoaderBuild("26.4-forge-67.0.5", "26.4", info264, "forge")).toBe(true);
+    expect(isAcceptedLoaderBuild("26.4-forge-67.1.0", "26.4", info264, "forge")).toBe(true);
     // Older ones do not.
+    expect(isAcceptedLoaderBuild("26.2-forge-65.1.8", "26.2", info262, "forge")).toBe(false);
+    expect(isAcceptedLoaderBuild("26.2-forge-65.1.7", "26.2", info262, "forge")).toBe(false);
     expect(isAcceptedLoaderBuild("26.3-forge-66.0.10", "26.3", info263, "forge")).toBe(false);
     expect(isAcceptedLoaderBuild("26.3-forge-66.1.10", "26.3", info263, "forge")).toBe(false);
+    expect(isAcceptedLoaderBuild("26.4-forge-67.0.4", "26.4", info264, "forge")).toBe(false);
+    expect(isAcceptedLoaderBuild("26.4-forge-67.0.0", "26.4", info264, "forge")).toBe(false);
     expect(isAcceptedLoaderBuild("fabric-loader-0.19.5-26.4", "26.4", info264, "fabric")).toBe(false);
     expect(isAcceptedLoaderBuild("neoforge-26.4.0.9-beta", "26.4", info264, "neoforge")).toBe(false);
     expect(isAcceptedLoaderBuild("neoforge-26.4.0.0-beta", "26.4", info264, "neoforge")).toBe(false);
