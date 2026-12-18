@@ -64,7 +64,12 @@ public final class InputInjectionHelper {
     }
 
     public static void sendMouseButton(long handle, int button, int action) {
-        if (ReflectionCache.LWJGL3 && handle != 0) {
+        // The 26.3+ clients take the same (window, button, action) callback
+        // through SDL that the GLFW clients take through GLFW (26.2 and 26.4
+        // name it onButton, javap of both). Without this gate they fell
+        // through to the Robot below, which a headless JVM has none of - and
+        // whose press would land wherever the desktop cursor is.
+        if ((ReflectionCache.LWJGL3 || CursorGuard.isSdl()) && handle != 0) {
             try {
                 Object mc = ReflectionCache.getMinecraftInstance();
                 Object mouseHandler = ReflectionCache.getMouseHandler(mc);
@@ -73,14 +78,17 @@ public final class InputInjectionHelper {
                     if (target != null) {
                         target.setAccessible(true);
                         Class<?>[] pt = target.getParameterTypes();
+                        // The tools name buttons GLFW's way; the SDL clients
+                        // number them the way SDL does.
+                        int gameButton = CursorGuard.buttonForGame(button);
                         if (pt.length == 3 && pt[1] != int.class) {
-                            Object mouseInput = createMouseInput(pt[1], button, 0);
+                            Object mouseInput = createMouseInput(pt[1], gameButton, 0);
                             if (mouseInput != null) {
                                 target.invoke(mouseHandler, handle, mouseInput, action);
                                 return;
                             }
                         } else {
-                            target.invoke(mouseHandler, handle, button, action, 0);
+                            target.invoke(mouseHandler, handle, gameButton, action, 0);
                             return;
                         }
                     }
@@ -146,26 +154,19 @@ public final class InputInjectionHelper {
     }
 
     public static void sendScroll(long handle, double scrollY) {
-        if (ReflectionCache.LWJGL3) {
+        if ((ReflectionCache.LWJGL3 || CursorGuard.isSdl()) && handle != 0) {
             try {
-                Object mc = ReflectionCache.getMinecraftInstance();
-                Object mouseHandler = ReflectionCache.getMouseHandler(mc);
+                Object mouseHandler = ReflectionCache.getMouseHandler(ReflectionCache.getMinecraftInstance());
                 if (mouseHandler != null) {
-                    for (java.lang.reflect.Method m : mouseHandler.getClass().getDeclaredMethods()) {
-                        String name = m.getName();
-                        if ((name.contains("scroll") || name.startsWith("lambda$setup$"))
-                            && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
-                            Class<?>[] pt = m.getParameterTypes();
-                            if (pt.length == 3 && pt[0] == long.class && pt[1] == double.class && pt[2] == double.class) {
-                                m.setAccessible(true);
-                                m.invoke(mouseHandler, handle, 0.0, scrollY);
-                                return;
-                            }
-                        }
+                    java.lang.reflect.Method target = pickScrollCallback(mouseHandler.getClass().getDeclaredMethods());
+                    if (target != null) {
+                        target.setAccessible(true);
+                        target.invoke(mouseHandler, handle, 0.0, scrollY);
+                        return;
                     }
                 }
             } catch (Exception e) {
-                System.err.println("[Input] sendScroll GLFW: " + e.getMessage());
+                System.err.println("[Input] sendScroll: " + e.getMessage());
             }
         }
         if (McpConfig.isBackgroundInputMode()) return;
@@ -174,6 +175,26 @@ public final class InputInjectionHelper {
             if (r == null) return;
             r.mouseWheel((int) scrollY);
         } catch (Exception e) { System.err.println("[Input] sendScroll: " + e.getMessage()); }
+    }
+
+    /** The method a scroll goes through, out of the methods of a mouse
+     *  handler: onScroll by its name, else the first lambda of a GLFW-era
+     *  setup that has the shape of the callback, the fallback it always was
+     *  (the lambdas of the cursor position have that shape as well). The
+     *  methods are handed in as an array, for the test to try the rule on
+     *  an order of its own: a JVM hands the methods of a class out in an
+     *  order that differs from one run to the next (seen on JDK 8, 17, 21
+     *  and 25). */
+    static java.lang.reflect.Method pickScrollCallback(java.lang.reflect.Method[] methods) {
+        java.lang.reflect.Method fallback = null;
+        for (java.lang.reflect.Method m : methods) {
+            Class<?>[] pt = m.getParameterTypes();
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || pt.length != 3
+                || pt[0] != long.class || pt[1] != double.class || pt[2] != double.class) continue;
+            if (m.getName().equals("onScroll")) return m;
+            if (fallback == null && m.getName().startsWith("lambda$setup$")) fallback = m;
+        }
+        return fallback;
     }
 
     public static void sendMouseMoveInternal(long handle, double x, double y) {
@@ -219,34 +240,33 @@ public final class InputInjectionHelper {
     public static void setCursorPos(long handle, double x, double y) {
         ReflectionCache.initClassCache();
         boolean background = McpConfig.isBackgroundInputMode();
-        if (ReflectionCache.LWJGL3) {
+        // 26.3+ clients have an SDL window: its cursor is warped through SDL.
+        // Left to the Robot below, the move went to (x, y) on the desktop,
+        // with no window offset, dragging the user's cursor out of the game.
+        if (ReflectionCache.LWJGL3 || CursorGuard.isSdl()) {
             try {
-                if (!background) {
-                    java.lang.reflect.Method glfwSetCursorPosMethod = ReflectionCache.getGlfwSetCursorPosMethod();
-                    if (glfwSetCursorPosMethod != null) {
-                        glfwSetCursorPosMethod.invoke(null, handle, x, y);
-                    } else {
-                        java.lang.reflect.Method setPos = ReflectionCache.getGlfwClass().getMethod("glfwSetCursorPos", long.class, double.class, double.class);
-                        setPos.invoke(null, handle, x, y);
-                    }
-                }
+                if (!background) CursorGuard.warpInWindow(handle, x, y);
 
                 Object mc = ReflectionCache.getMinecraftInstance();
                 Object mouseHandler = ReflectionCache.getMouseHandler(mc);
                 if (mouseHandler != null) {
                     int doubleFieldsSet = 0;
                     for (java.lang.reflect.Field f : mouseHandler.getClass().getDeclaredFields()) {
-                        if (f.getType() == double.class) {
-                            String name = f.getName().toLowerCase();
-                            if ((name.contains("xpos") || name.equals("x") || name.contains("cursorx") || doubleFieldsSet == 0) && doubleFieldsSet < 2) {
-                                f.setAccessible(true);
-                                f.setDouble(mouseHandler, doubleFieldsSet == 0 ? x : y);
-                                doubleFieldsSet++;
-                            } else if ((name.contains("ypos") || name.equals("y") || name.contains("cursory")) && doubleFieldsSet < 2) {
-                                f.setAccessible(true);
-                                f.setDouble(mouseHandler, y);
-                                doubleFieldsSet++;
-                            }
+                        // 26.4 declares a constant of its own ahead of the two
+                        // positions, a static final double. Writing it throws,
+                        // and the throw used to end this loop right there, so
+                        // the game kept the position of before for the click
+                        // that follows (javap of 26.3 and of 26.4).
+                        if (f.getType() != double.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                        String name = f.getName().toLowerCase();
+                        if ((name.contains("xpos") || name.equals("x") || name.contains("cursorx") || doubleFieldsSet == 0) && doubleFieldsSet < 2) {
+                            f.setAccessible(true);
+                            f.setDouble(mouseHandler, doubleFieldsSet == 0 ? x : y);
+                            doubleFieldsSet++;
+                        } else if ((name.contains("ypos") || name.equals("y") || name.contains("cursory")) && doubleFieldsSet < 2) {
+                            f.setAccessible(true);
+                            f.setDouble(mouseHandler, y);
+                            doubleFieldsSet++;
                         }
                     }
                 }

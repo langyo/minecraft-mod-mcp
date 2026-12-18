@@ -100,7 +100,7 @@ public class ModDevMcpMod implements ClientModInitializer {
 
     private boolean clickOverlay(Object mcObj, double mx, double my, int button) {
         try {
-            if (button != 0) return false;
+            if (button != xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton()) return false;
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick((int) mx, (int) my, mc);

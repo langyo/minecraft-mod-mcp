@@ -47,6 +47,12 @@ jobs:
       - name: Test the common code offline
         run: python scripts/test_common_offline.py
 
+      # Every lane ships the common module, so its cursor guard is tested
+      # once here against the GLFW, SDL and LWJGL2 fakes instead of once per
+      # lane in a running game.
+      - name: Test the cursor guard
+        run: python scripts/test_cursor_guard.py
+
       - name: Verify .maven-local
         shell: pwsh
         run: |

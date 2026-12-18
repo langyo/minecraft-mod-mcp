@@ -46,6 +46,18 @@ def mc_key(mc):
     return tuple(parts)
 
 
+def _left_button(mc):
+    """The left mouse button as a Java expression, for a lane that compares a
+    button number of a loader event with it. GLFW numbers the buttons from 0.
+    26.3+ read the mouse through SDL, which numbers them from 1, and
+    vanilla's own table of mouse keys follows (key.mouse.left is 0 on 26.2
+    and 1 on 26.4): there the lane asks the common module, which knows the
+    window system in use."""
+    if mc_key(mc) >= (26, 3, 0):
+        return "xyz.langyo.minecraft.mcp.common.ReflectionHelper.leftMouseButton()"
+    return "0"
+
+
 # ============================================================
 # OVERLAY BLOCK — forge family (forge + neoforge, 1.13+)
 # ============================================================
@@ -105,7 +117,7 @@ def _overlay_renderer_java(draw):
 
 def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMatrixStack",
                         mouse="glfw", hud_click="poll", screen_expr="mc.screen", close_pause="",
-                        bus="annotated", event_mouse=True):
+                        bus="annotated", event_mouse=True, left_button="0"):
     """Build the overlay block for forge/neoforge 1.13+.
 
     ns:        "mf" (net.minecraftforge) or "neo" (net.neoforged.neoforge)
@@ -135,6 +147,9 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
                on the game bus | "static": Forge 1.21.6+, one addListener call
                per handler on the event's own BUS field; the two cancellable
                handlers return a boolean instead of calling setCanceled
+    left_button: the left mouse button as a Java expression. 0 where the
+                 window system is GLFW; where it is SDL (26.3 on) the common
+                 module's word, since SDL numbers the buttons from 1
     """
     if bus == "static":
         # The listener list below names the Forge 1.21.6+ events one by one,
@@ -235,18 +250,18 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         if bus == "static":
             input_sub = """
     public boolean onInputMouseButton(EVENT_PKG.client.event.InputEvent.MouseButton.Pre event) {
-        return event.getButton() == 0 && event.getAction() == 1 && hudClick();
+        return event.getButton() == LEFT_BUTTON && event.getAction() == 1 && hudClick();
     }
-""".replace("EVENT_PKG", event_pkg)
+""".replace("EVENT_PKG", event_pkg).replace("LEFT_BUTTON", left_button)
         else:
             input_sub = """
     @SUBSCRIBE
     public void onInputMouseButton(EVENT_PKG.client.event.InputEvent.MouseButton.Pre event) {
-        if (event.getButton() == 0 && event.getAction() == 1 && hudClick()) {
+        if (event.getButton() == LEFT_BUTTON && event.getAction() == 1 && hudClick()) {
             event.setCanceled(true);
         }
     }
-""".replace("SUBSCRIBE", subscribe).replace("EVENT_PKG", event_pkg)
+""".replace("SUBSCRIBE", subscribe).replace("EVENT_PKG", event_pkg).replace("LEFT_BUTTON", left_button)
     else:
         poll_state = "    private static boolean prevLeftDown = false;\n"
         hud_poll = """            long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
@@ -313,12 +328,12 @@ def overlay_block_forge(ns, hud, screen, tick, draw, take_over, stack_acc="getMa
         screen_event = "net.minecraftforge.client.event.ScreenEvent" if ns == "mf" else "net.neoforged.neoforge.client.event.ScreenEvent"
         if bus == "static":
             screen_click = """    public boolean onScreenClick(ScreenEventCls.MouseButtonPressed.Pre event) {
-        return event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY());
+        return event.getButton() == LEFT_BUTTON && clickOverlay((int) event.getMouseX(), (int) event.getMouseY());
     }"""
         else:
             screen_click = """    @SUBSCRIBE
     public void onScreenClick(ScreenEventCls.MouseButtonPressed.Pre event) {
-        if (event.getButton() == 0 && clickOverlay((int) event.getMouseX(), (int) event.getMouseY())) {
+        if (event.getButton() == LEFT_BUTTON && clickOverlay((int) event.getMouseX(), (int) event.getMouseY())) {
             event.setCanceled(true);
         }
     }"""
@@ -342,7 +357,8 @@ SCREEN_CLICKTAKE_OVER""".replace("SUBSCRIBE", subscribe) \
                  "                (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));") \
         .replace("ScreenEventCls", screen_event) \
         .replace("SCREEN_ARG", screen_arg) \
-        .replace("SCREEN_CLICK", screen_click.replace("SUBSCRIBE", subscribe).replace("ScreenEventCls", screen_event)) \
+        .replace("SCREEN_CLICK", screen_click.replace("SUBSCRIBE", subscribe).replace("ScreenEventCls", screen_event)
+                                     .replace("LEFT_BUTTON", left_button)) \
         .replace("TAKE_OVER", take_over_code)
 
     core = """
@@ -558,6 +574,11 @@ public class ModDevMcpMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         INSTANCE = this;
+        // While control mode lasts, NoGrabMouseHelper below stands in for
+        // vanilla's mouse helper. The common code puts vanilla's own back on
+        // the way out of control mode, before it hands the mouse to the
+        // player: the handover goes through vanilla's helper.
+        ReflectionHelper.setVanillaMouseRestore(ModDevMcpMod::restoreOriginalMouseHelper);
 
         new Thread(() -> {
             try {
@@ -742,16 +763,16 @@ public class ModDevMcpMod {
         if (event.phase == TickEvent.Phase.START) {
             restoreOriginalMouseHelper();
             if (waitingForRelease) {
+                // The click that ended control mode must not reach the game
+                // behind the overlay: its events are dropped until the button
+                // is up. The cursor is left alone. The game holds it only by
+                // the player's own doing - the handover an exit made when the
+                // player asked for it on the overlay, or the player's next
+                // click in the game window - and never because an exit
+                // grabbed it: that warped the cursor of someone working in
+                // another window into the game and confined it there.
                 while (Mouse.next()) {}
-                Mouse.setGrabbed(false);
-                if (!Mouse.isButtonDown(0)) {
-                    waitingForRelease = false;
-                    Minecraft mc = Minecraft.getMinecraft();
-                    if (mc.currentScreen == null) {
-                        mc.mouseHelper.grabMouseCursor();
-                    }
-                }
-                return;
+                if (!Mouse.isButtonDown(0)) waitingForRelease = false;
             }
         }
 
@@ -816,7 +837,8 @@ def _forge_modern_body(mc, loader):
                                               close_pause=_close_pause_block() if k >= (26, 2, 0) else "",
                                               # 26.4: ScreenEvent.Render.Pre no longer
                                               # carries getMouseX/getMouseY.
-                                              event_mouse=k < (26, 4, 0))
+                                              event_mouse=k < (26, 4, 0),
+                                              left_button=_left_button(mc))
         return block, register
 
     if not nf and k >= (1, 20, 6):
@@ -832,7 +854,8 @@ def _forge_modern_body(mc, loader):
                                               screen_expr="mc.gui.screen()" if k >= (26, 2, 0) else "mc.screen",
                                               close_pause=_close_pause_block() if k >= (26, 2, 0) else "",
                                               bus=bus,
-                                              event_mouse=k < (26, 4, 0))
+                                              event_mouse=k < (26, 4, 0),
+                                              left_button=_left_button(mc))
         return block, register
 
     # Era selection for the HUD event + draw flavor. GuiGraphics only exists
@@ -1381,7 +1404,7 @@ def fabric_mod(mc):
 
     private boolean clickOverlay(Object mcObj, double mx, double my, int button) {
         try {
-            if (button != 0) return false;
+            if (button != LEFT_BUTTON) return false;
             MC_TYPE mc = MC_INST;
             if (xyz.langyo.minecraft.mcp.common.ReflectionHelper.isMcpControlMode()) {
                 String r = xyz.langyo.minecraft.mcp.common.ReflectionHelper.handleOverlayClick((int) mx, (int) my, mc);
@@ -1400,7 +1423,8 @@ CLOSE_PAUSE                return "transfer_to_mcp".equals(r);
    .replace("CLOSE_PAUSE", close_pause) \
    .replace("MOUSE_X", mouse_x).replace("MOUSE_Y", mouse_y) \
    .replace("SCALED_W", scaled_w).replace("SCALED_H", scaled_h) \
-   .replace("WORLD_FIELD", world_field).replace("SCREEN_FIELD", screen_field)
+   .replace("WORLD_FIELD", world_field).replace("SCREEN_FIELD", screen_field) \
+   .replace("LEFT_BUTTON", _left_button(mc))
 
     hooks = """
     // ---- render hooks called by the version mixins / events ----
