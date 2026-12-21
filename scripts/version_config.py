@@ -211,6 +211,21 @@ ALL_VERSIONS = {
     # 7.0.42-but-7.0.40-still-suffices, MDG
     # 2.0.150-but-2.0.147-still-suffices, fabric-loom
     # 1.20.2-but-1.19.7-still-suffices and every Gradle wrapper patch line.
+    # 2026-12-18 sweep: MC 26.4.1 (released 2026-12-17) gained its Fabric
+    # lane — see its entry below; Forge and NeoForge have published no 26.4.1
+    # build yet. The 26.4 Forge line moved on to 67.0.6, which only removes
+    # what its changelog lists as marked deprecated for removal
+    # (ModLoadingContext.get() and MinecraftForge.registerConfigScreen); the
+    # mod uses neither, so it is a compatible build above the 67.0.5 floor
+    # and the floor stays. Everything else is current under the floor-pin
+    # rule — every other Forge recommended pin, every NeoForge line
+    # (26.4.0.34-beta is still the newest 26.4 beta and the maven metadata
+    # was last updated on 2026-12-15), fabric loader 0.20.1,
+    # fabric installer 1.1.2 (2.0.0 is not stable), every yarn pin, FG7
+    # 7.0.42-but-7.0.40-still-suffices, MDG
+    # 2.0.151-but-2.0.147-still-suffices, fabric-loom
+    # 1.20.2-but-1.19.7-still-suffices, every Gradle wrapper patch line and
+    # every GitHub Action on its current major.
     # --- FG 1.2 GTNH (MC 1.7.x) ---
     "1.7.2":  {"forge": "1.7.2-10.12.1.1109",           "fg_era": "fg12_gtnh", "java": 8,
                "version_id": "1.7.2-Forge10.12.1.1109"},
@@ -543,6 +558,21 @@ ALL_VERSIONS = {
                "version_id": "26.4-forge-67.0.5",
                "neoforge": "26.4.0.15-beta", "mdg": "2.0.147",
                "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
+    # MC 26.4.1 released 2026-12-17: a hotfix of 26.4 with the same Java 25,
+    # assets index 36, library list and launch arguments; its embedded
+    # version.json carries world_version 5141 (26.4: 5136) and protocol 779
+    # (778) over unchanged pack formats (min_format 104 / max_format 129), so
+    # the lane is the 26.4 one on the new game version. Fabric is the only
+    # loader with a 26.4.1 build so far: loader 0.20.1 on loom 1.19.7, which
+    # 26.4.1 needs for the same lwjgl 3.4.3-mojang as 26.4. Forge (latest
+    # 26.4-67.0.6) and NeoForge (latest 26.4.0.34-beta) have published no
+    # 26.4.1 build, so like 1.21.2 the line carries no forge key, and
+    # version_id takes the fabric-loader-<loader>-<mc> shape the launcher
+    # installs; Forge and NeoForge lanes follow once upstream ships them.
+    # 2026-12-18.
+    "26.4.1": {"fg_era": "fg7",  "java": 25, "mappings": "official_26.4.1",
+               "version_id": "fabric-loader-0.20.1-26.4.1",
+               "fabric_loader": "0.20.1", "fabric_unobfuscated": True},
 }
 
 # ============================================================
@@ -579,6 +609,7 @@ def get_api_group(mc):
         "26.2": "mc26",
         "26.3": "mc26",
         "26.4": "mc26",
+        "26.4.1": "mc26",
     }
     return _MAP.get(mc, "fg6")
 
@@ -617,7 +648,9 @@ def get_fabric_loom(mc):
         # -mojang qualifier before parsing and is the commit tagged 1.19.7,
         # so 26.4 pins that release. Gradle pin follows the official
         # fabric-example-mod pairing (9.8.2). 2026-12-09.
-        (["26.4"], "1.19.7"),
+        # 26.4.1 (2026-12-18) keeps the same library list, lwjgl included,
+        # so it shares the pin.
+        (["26.4", "26.4.1"], "1.19.7"),
     ]
     for versions, loom in _MAP:
         if mc in versions:

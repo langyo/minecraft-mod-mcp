@@ -184,6 +184,7 @@ jobs:
               26.4/forge
               26.4/neoforge
               26.4/fabric
+              26.4.1/fabric
     steps:
       - uses: actions/checkout@v7
 

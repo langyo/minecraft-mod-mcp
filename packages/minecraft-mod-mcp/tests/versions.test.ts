@@ -168,6 +168,28 @@ describe("getVersionForLoader", () => {
     expect(getVersionForLoader(data, "26.4", "neoforge")).toBe("26.4-neoforge-26.4.0.15-beta");
     expect(getVersionForLoader(data, "26.4", "forge")).toBe("26.4-forge-67.0.5");
     expect(getVersionForLoader(data, "26.4", "fabric")).toBe("fabric-loader-0.20.1-26.4");
+    // 26.4.1 ships Fabric only: NeoForge has no build of it yet.
+    expect(getVersionForLoader(data, "26.4.1", "fabric")).toBe("fabric-loader-0.20.1-26.4.1");
+    expect(getVersionForLoader(data, "26.4.1", "neoforge")).toBeNull();
+  });
+
+  it("keeps the Fabric-only line of 26.4.1 apart from the 26.4 installs", async () => {
+    installBase("26.4");
+    installBase("26.4.1");
+    // 26.4's id carries the same loader version, and 26.4.1 extends its name.
+    install("fabric-loader-0.20.1-26.4", "26.4", FABRIC);
+    const { data, getVersion, loaders, getVersionForLoader } = await load();
+    const info = getVersion(data, "26.4.1");
+    if (!info) throw new Error("no table entry for 26.4.1");
+    expect(loaders(info)).toEqual(["fabric"]);
+    // Nothing of 26.4.1 is installed yet: the floor build is named, and the
+    // 26.4 build with the same loader version is not taken for it.
+    expect(getVersionForLoader(data, "26.4.1", "fabric")).toBe("fabric-loader-0.20.1-26.4.1");
+    expect(getVersionForLoader(data, "26.4", "fabric")).toBe("fabric-loader-0.20.1-26.4");
+    // Once 26.4.1 builds are installed, the pinned loader wins over an older one.
+    install("fabric-loader-0.20.0-26.4.1", "26.4.1", FABRIC);
+    install("fabric-loader-0.20.1-26.4.1", "26.4.1", FABRIC);
+    expect(getVersionForLoader(data, "26.4.1", "fabric")).toBe("fabric-loader-0.20.1-26.4.1");
   });
 
   it("never takes a build that belongs to another MC version", async () => {
@@ -194,6 +216,7 @@ describe("isAcceptedLoaderBuild", () => {
       ["26.1.2", "neoforge", "26.1.2-neoforge-26.1.2.130"],
       ["1.21.2", "neoforge", "neoforge-21.2.1-beta"],
       ["26.4", "fabric", "fabric-loader-0.20.1-26.4"],
+      ["26.4.1", "fabric", "fabric-loader-0.20.1-26.4.1"],
       ["1.21.11", "fabric", `fabric-loader-${DEFAULT_FABRIC_LOADER_VERSION}-1.21.11`],
     ];
     for (const [mc, loader, versionId] of lanes) {
@@ -269,6 +292,13 @@ describe("isAcceptedLoaderBuild", () => {
     // Forge skipped 1.21.2; the lane carries no pin.
     expect(pinnedLoaderVersion("1.21.2", info, "forge")).toBeNull();
     expect(isAcceptedLoaderBuild("1.21.2-forge-53.0.0", "1.21.2", info, "forge")).toBe(false);
+    // Neither Forge nor NeoForge has a 26.4.1 build.
+    const info2641 = getVersion(data, "26.4.1");
+    if (!info2641) throw new Error("no table entry for 26.4.1");
+    expect(pinnedLoaderVersion("26.4.1", info2641, "forge")).toBeNull();
+    expect(pinnedLoaderVersion("26.4.1", info2641, "neoforge")).toBeNull();
+    expect(isAcceptedLoaderBuild("26.4.1-forge-67.0.6", "26.4.1", info2641, "forge")).toBe(false);
+    expect(isAcceptedLoaderBuild("neoforge-26.4.1.0.0-beta", "26.4.1", info2641, "neoforge")).toBe(false);
   });
 
   it("honors the line's max marker when one is set", async () => {
