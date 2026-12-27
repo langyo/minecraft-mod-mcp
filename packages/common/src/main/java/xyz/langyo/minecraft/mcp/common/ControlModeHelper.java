@@ -62,19 +62,15 @@ public final class ControlModeHelper {
     public static String enterMcpControlMode(Object mc) {
         ReflectionCache.initClassCache();
         try {
+            // [DeepCraft 定制] 已移除控制鼠标的功能：不再调用 CursorGuard.takeOver 接管/锁定光标。
+            // 这里的 control mode 现在只是一个状态标志（供状态查询使用），不会碰鼠标。
             mcpControlMode = true;
             mcpControlModeEnterTime = System.currentTimeMillis();
             pauseMenuSuppressed = false;
             mouseReleaseActive = false;
-            // The cursor is freed here and then on every client tick by
-            // CursorGuard, for as long as control mode lasts.
-            CursorGuard.takeOver(mc);
             logModEvent("enter_control_mode", "MCP took control");
-            ReflectionHelper.dbg(tickHookActive
-                ? "enterMcpControlMode: cursor guard active"
-                : "enterMcpControlMode: cursor guard active, no tick hook observed yet");
             return JsonHelper.builder().put("control_mode", true).put("platform", "internal").put("hook", tickHookActive)
-                .put("cursor", CursorGuard.liveCursorMode(mc)).build();
+                .put("cursor", "untouched").build();
         } catch (Exception e) { return JsonHelper.error(e.getMessage()); }
     }
 
@@ -97,59 +93,34 @@ public final class ControlModeHelper {
      */
     public static String exitMcpControlMode(Object mc, boolean playerHandover) {
         try {
+            // [DeepCraft 定制] 已移除控制鼠标的功能：不再调用 CursorGuard 做
+            // 光标释放/归还/抓取；光标完全交给原版和玩家自己管。
             mcpControlMode = false;
             mcpControlModeExitTime = System.currentTimeMillis();
             logModEvent("exit_control_mode", "Manual control restored");
             mouseReleaseActive = false;
             waitingForRelease = true;
-            Runnable restore = vanillaMouseRestore;
-            if (restore != null) {
-                try {
-                    restore.run();
-                } catch (Throwable t) {
-                    ReflectionHelper.dbg("exitMcpControlMode: vanilla's mouse helper not put back: " + t);
-                }
-            }
-            boolean handOver = playerHandover && !McpConfig.isBackgroundInputMode() && CursorGuard.vanillaWouldGrab(mc);
-            boolean handedOver = handOver && CursorGuard.grabLikeVanilla(mc);
-            if (handedOver) {
-                ReflectionHelper.dbg("exitMcpControlMode: player clicked back into the game, mouse handed over as vanilla holds it");
-            } else {
-                CursorGuard.release(mc, false);
-                ReflectionHelper.dbg(handOver
-                    ? "exitMcpControlMode: vanilla grab not found, cursor left free for the player's next click"
-                    : "exitMcpControlMode: cursor left free, the player's next click in the game takes it");
-            }
-            ReflectionHelper.dbg("exitMcpControlMode: OFF");
-            // If the era module canceled a pause menu while we were in
-            // control mode (anti-pause behavior), bring the user's menu back
-            // instead of leaving them with a swallowed screen (issue #76 B8).
-            // Not over a game the player has just taken back by hand: they
-            // clicked to play, and the menu would open the moment the mouse
-            // was handed over, and take it out of their hands again.
+            ReflectionHelper.dbg("exitMcpControlMode: OFF (鼠标控制已移除)");
             if (pauseMenuSuppressed) {
                 pauseMenuSuppressed = false;
-                if (handedOver) {
-                    ReflectionHelper.dbg("exitMcpControlMode: the player took the game back, the pause menu they asked for before is not opened over their play");
-                } else {
-                    try {
-                        Object s = ReflectionCache.getCurrentScreen(mc);
-                        if (s == null) {
-                            pauseMenuRestore.accept(mc);
-                            ReflectionHelper.dbg("exitMcpControlMode: restored suppressed pause menu");
-                        }
-                    } catch (Exception e) {
-                        ReflectionHelper.dbg("exitMcpControlMode: pause menu restore failed: " + e.getMessage());
+                try {
+                    Object s = ReflectionCache.getCurrentScreen(mc);
+                    if (s == null) {
+                        pauseMenuRestore.accept(mc);
+                        ReflectionHelper.dbg("exitMcpControlMode: restored suppressed pause menu");
                     }
+                } catch (Exception e) {
+                    ReflectionHelper.dbg("exitMcpControlMode: pause menu restore failed: " + e.getMessage());
                 }
             }
-            return JsonHelper.builder().put("control_mode", false).put("cursor", CursorGuard.liveCursorMode(mc)).build();
+            return JsonHelper.builder().put("control_mode", false).put("cursor", "untouched").build();
         } catch (Exception e) { return JsonHelper.error(e.getMessage()); }
     }
 
     /** The cursor mode as the guard last read it on the render thread. */
     private static String cursorModeForStatus() {
-        return tickHookActive ? CursorGuard.lastCursorMode() : "never-run";
+        // [DeepCraft 定制] 鼠标控制已移除，不再有光标状态可报。
+        return "untouched";
     }
 
     public static void setOverlayButtonBounds(int rx, int ry, int rw, int rh, int mx, int my, int mw, int mh) {
@@ -264,16 +235,8 @@ public final class ControlModeHelper {
         // Latches once the era entry's client-tick handler has actually run,
         // so the control-mode status reports a real hook state (issue #45).
         tickHookActive = true;
-        // In control mode the guard owns the cursor. In background input mode
-        // it also runs outside control mode: vanilla grabs the cursor on
-        // screen open/close and would confine the user's desktop cursor
-        // (issue #54).
-        try {
-            CursorGuard.tick(mc, mcpControlMode || McpConfig.isBackgroundInputMode());
-        } catch (Throwable e) {
-            CursorGuard.recordError(e);
-            ReflectionHelper.dbg("tickMcpControlMode: " + e.getMessage());
-        }
+        // [DeepCraft 定制] 已移除控制鼠标的功能：这里不再调用 CursorGuard.tick，
+        // 客户端每 tick 都不会再去抢/锁/还原光标。
     }
 
     /** What the last guard pass saw: "normal" / "hidden" / "disabled" /
@@ -282,50 +245,25 @@ public final class ControlModeHelper {
         return cursorModeForStatus();
     }
 
-    /** How many grabs the guard has undone since the game started. */
-    public static int getGrabsReleased() { return CursorGuard.grabsReleased(); }
+    /** [DeepCraft 定制] 鼠标控制已移除：这些状态接口保留但恒为 0/空。 */
+    public static int getGrabsReleased() { return 0; }
 
-    /** The last error the cursor guard hit, or "" while it hit none. It is
-     *  never cleared: one that happened once stays visible. */
-    public static String getLastGuardError() { return CursorGuard.lastGuardError(); }
+    /** [DeepCraft 定制] 鼠标控制已移除。 */
+    public static String getLastGuardError() { return ""; }
 
-    /** How many errors the cursor guard has hit since the game started: one
-     *  that keeps growing says the error is still happening. */
-    public static int getGuardErrors() { return CursorGuard.guardErrors(); }
+    /** [DeepCraft 定制] 鼠标控制已移除。 */
+    public static int getGuardErrors() { return 0; }
 
-    /** Frees the cursor for the player. Where the game had it, the cursor
-     *  shows up again where vanilla's own release puts it - at the window
-     *  centre, or on the LWJGL 2 clients where LWJGL 2 had it when the grab
-     *  began. Vanilla holds it again from its next grab of its own. */
+    /** [DeepCraft 定制] 已移除控制鼠标的功能：release_mouse 不再做任何光标操作，
+     *  保留这个接口只是为了兼容旧的调用方。 */
     public static String releaseMouse(Object mc) {
-        ReflectionCache.initClassCache();
-        boolean released = CursorGuard.release(mc, false);
-        mouseReleaseActive = true;
-        return JsonHelper.builder().put("mouse_released", true).put("released_grab", released)
-            .put("continuous", true).put("cursor", CursorGuard.lastCursorMode()).build();
+        return JsonHelper.builder().put("mouse_released", false)
+            .put("note", "mouse control removed").build();
     }
 
-    /** close_screen, a tool that answers outside control mode as well, where
-     *  the guard makes no pass: vanilla takes the mouse when a screen closes
-     *  on a world in a window that is in front, and the agent's call would
-     *  take the user's cursor that way. So the grab is undone the moment the
-     *  screen has closed, and the cursor is back where it was; the player's
-     *  next click in the window takes the mouse, as after an exit over the
-     *  API. In control mode, and in background input mode, this is the grab
-     *  the next pass of the guard would undo, only sooner. On the render
-     *  thread, as the close is. */
+    /** [DeepCraft 定制] 已移除控制鼠标的功能：close_screen 只关屏幕，不再碰光标。 */
     public static String closeScreenAsAgent(Object mc, java.util.function.Supplier<String> close) {
-        int[] cursor = CursorGuard.desktopPosition();
-        try {
-            return close.get();
-        } finally {
-            try {
-                CursorGuard.agentClosedScreen(mc, cursor);
-            } catch (Throwable e) {
-                CursorGuard.recordError(e);
-                ReflectionHelper.dbg("closeScreenAsAgent: " + e.getMessage());
-            }
-        }
+        return close.get();
     }
 
     public static String closeScreenAsAgent(Object mc) {

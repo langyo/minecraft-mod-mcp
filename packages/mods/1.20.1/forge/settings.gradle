@@ -1,5 +1,8 @@
 pluginManagement {
     repositories {
+        // [DeepCraft 定制] 本机 DNS 优先返回 IPv6 而 Gradle 连不上官方仓库，加国内镜像兜底
+        maven { url = 'https://mirrors.hit.edu.cn/bmclapi/' }
+        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
         gradlePluginPortal()
         maven { url = 'https://maven.minecraftforge.net/' }
     }

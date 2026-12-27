@@ -82,28 +82,13 @@ public class McpMessageHandler {
         if (method.equals("screenshot")) return handleScreenshot();
         if (method.equals("screenshot_to_file")) return handleScreenshotToFile(params);
         if (method.equals("overlay_click")) return handleOverlayClick(params);
-        if (method.equals("enter_control_mode")) {
-            // External confirmation gate (issue #81): control mode must not be
-            // self-authorized by a remote caller. The bundled launcher passes
-            // -Dmcp.remote_control=true (launching programmatically IS the
-            // operator's consent); without it, entry requires the in-game
-            // human path (Esc, then the MCP button in the top-right corner).
-            // Already-in-control calls stay answerable so clients can poll the
-            // state.
-            if (!ReflectionHelper.isMcpControlMode() && !McpConfig.isRemoteControlAllowed()) {
-                return "{\"error\":\"control mode entry not consented\","
-                    + "\"hint\":\"Enter control mode in game (Esc, then the MCP button in the top-right corner)"
-                    + " or launch with -Dmcp.remote_control=true\"}";
-            }
-            return handleControlMode(params, method);
-        }
+        // [DeepCraft 定制] 始终允许 AI 控制：
+        // 1) enter_control_mode 不再有"需要玩家同意/右上角按钮"的门槛；
+        // 2) 其余命令不再要求先进入 control mode，直接放行。
+        if (method.equals("enter_control_mode")) return handleControlMode(params, method);
         if (method.equals("exit_control_mode")) return handleControlMode(params, method);
 
-        boolean inControl = ReflectionHelper.isMcpControlMode();
-        if (!inControl && !ALWAYS_ALLOWED.contains(method)) {
-            return "{\"error\":\"not in control mode\","
-                + "\"hint\":\"Call enter_control_mode first, or enter it in game (Esc, then the MCP button in the top-right corner)\"}";
-        }
+        // [DeepCraft 定制] 原版本这里有 "not in control mode" 的拦截，已按要求移除。 // MOREDEBUG
         if (method.equals("click")) return handleClick(params);
         if (method.equals("press_key")) return handlePressKey(params);
         if (method.equals("press_enter")) {
