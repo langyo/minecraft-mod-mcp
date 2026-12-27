@@ -134,18 +134,12 @@ public class McpOverlayLogic {
     }
 
     public static void renderResumeButton(McpRenderer r, Object font, String label, int screenW, int screenH, int mouseX, int mouseY) {
-        ButtonBounds b = calcIconBounds(screenW);
-        boolean hovered = b.hit(mouseX, mouseY);
-        drawMcButton(r, b, hovered);
-        drawIcon(r, b.x + PAD, b.y + PAD, getResumePixels());
-        ReflectionHelper.setOverlayButtonBounds(b.x, b.y, b.w, b.h, 0, 0, 0, 0);
+        // [DeepCraft 定制] 已移除屏幕右上角的按钮：这里直接返回，不绘制。
+        return;
     }
 
     public static void renderTransferButton(McpRenderer r, Object font, String label, int screenW, int screenH, int mouseX, int mouseY) {
-        ButtonBounds b = calcIconBounds(screenW);
-        boolean hovered = b.hit(mouseX, mouseY);
-        drawMcButton(r, b, hovered);
-        drawIcon(r, b.x + PAD, b.y + PAD, getTransferPixels());
-        ReflectionHelper.setTransferButtonBounds(b.x, b.y, b.w, b.h);
+        // [DeepCraft 定制] 已移除屏幕右上角的按钮：这里直接返回，不绘制。
+        return;
     }
 }

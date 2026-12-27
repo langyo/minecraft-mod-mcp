@@ -686,9 +686,37 @@ public final class PlayerWorldHelper {
             if (player == null) return "{\"error\":\"no player\"}";
             String stripped = cmd.startsWith("/") ? cmd.substring(1) : cmd;
 
+            // [DeepCraft 定制] Forge 1.20.1 生产环境的字段/方法名是 SRG 名
+            // （connection 字段是 f_108617_、sendCommand 是 m_246623_ ……），
+            // 原版代码只按 mojmap 名字找方法，一路落空后返回 "no command method found"。
+            // 这里优先走和聊天框输入 "/xxx" 完全相同的通道：
+            //   LocalPlayer.connection.sendCommand(cmd)
+            // 由客户端把 ServerboundChatCommandPacket 发给服务端（单机即集成服务器），
+            // @s 等选择器会正确指向玩家本人，权限也按玩家自己的权限判定。
+            // 找不到这个通道时再回退到下面的旧逻辑（旧逻辑已补上 SRG 名字）。
+            try {
+                Object playerConn = fieldOrNull(player, "connection");
+                if (playerConn == null) playerConn = fieldOrNull(player, "f_108617_");
+                if (playerConn == null) {
+                    try { playerConn = player.getClass().getMethod("connection").invoke(player); } catch (Exception ignored) {}
+                }
+                if (playerConn != null) {
+                    for (String mn : new String[]{"sendCommand", "m_246623_"}) {
+                        try {
+                            Method sm = playerConn.getClass().getMethod(mn, String.class);
+                            sm.setAccessible(true);
+                            sm.invoke(playerConn, stripped);
+                            return "{\"sent\":true,\"method\":\"conn." + mn + "\"}";
+                        } catch (Exception ignored) {}
+                    }
+                }
+            } catch (Exception ignored) {}
+
             try {
                 Object server = null;
                 try { server = mc.getClass().getMethod("getSingleplayerServer").invoke(mc); } catch (Exception ignored) {}
+                // [DeepCraft 定制] Forge 1.20.1 SRG 名
+                if (server == null) server = invokeExact(mc, "m_91092_");
                 if (server == null) {
                     try { server = mc.getClass().getMethod("getServer").invoke(mc); } catch (Exception ignored) {}
                 }
@@ -700,6 +728,7 @@ public final class PlayerWorldHelper {
                 }
                 if (server == null) {
                     Object f = fieldOrNull(mc, "singleplayerServer");
+                    if (f == null) f = fieldOrNull(mc, "f_91007_"); // [DeepCraft 定制] 1.20.1 SRG
                     if (f == null) f = fieldOrNull(mc, "field_71437_Z");
                     if (f != null) server = f;
                 }
@@ -712,14 +741,16 @@ public final class PlayerWorldHelper {
                     // 1.12.2 SRG: MinecraftServer.getCommandManager = func_71187_D
                     // (issue #76 B6).
                     Object commands = invokeOrNull(server, "getCommands");
+                    if (commands == null) commands = invokeOrNull(server, "m_129892_"); // [DeepCraft 定制] 1.20.1 SRG
                     if (commands == null) commands = invokeOrNull(server, "func_71187_D");
                     ReflectionHelper.dbg("sendCommand: commands=" + (commands != null ? commands.getClass().getName() : "null"));
                     if (commands != null) {
                         Object dispatcher = invokeOrNull(commands, "getDispatcher");
+                        if (dispatcher == null) dispatcher = invokeOrNull(commands, "m_82094_"); // [DeepCraft 定制] 1.20.1 SRG
                         ReflectionHelper.dbg("sendCommand: dispatcher=" + (dispatcher != null ? dispatcher.getClass().getName() : "null"));
                         if (dispatcher != null) {
                             Object source = null;
-                            for (String mname : new String[]{"createCommandSourceStack", "createCommandSource", "getSource"}) {
+                            for (String mname : new String[]{"createCommandSourceStack", "m_129893_", "createCommandSource", "getSource"}) {
                                 try {
                                     for (Method sm : ReflectionCache.getAllMethods(server.getClass())) {
                                         if (sm.getName().equals(mname) && sm.getParameterCount() == 0) {
@@ -764,6 +795,7 @@ public final class PlayerWorldHelper {
                             if ((mn.equals("performCommand") || mn.equals("execute") || mn.equals("func_71556_a")) && m.getParameterCount() == 2) {
                                 try {
                                     Object source = invokeOrNull(server, "createCommandSourceStack");
+                                    if (source == null) source = invokeOrNull(server, "m_129893_"); // [DeepCraft 定制] 1.20.1 SRG
                                     if (source == null) {
                                         // 1.12.2 has no command-source factory; the
                                         // server (console, op level 4) and the player
@@ -824,6 +856,8 @@ public final class PlayerWorldHelper {
             try { conn = player.getClass().getMethod("connection").invoke(player); }
             catch (NoSuchMethodException ignored) {
                 conn = fieldOrNull(player, "Connection");
+                if (conn == null) conn = fieldOrNull(player, "connection"); // [DeepCraft 定制] mojmap 字段名
+                if (conn == null) conn = fieldOrNull(player, "f_108617_"); // [DeepCraft 定制] 1.20.1 SRG
                 if (conn == null) conn = fieldOrNull(player, "field_71174_a");
             }
             if (conn != null) {
@@ -848,7 +882,8 @@ public final class PlayerWorldHelper {
                 for (Method m : ReflectionCache.getAllMethods(conn.getClass())) {
                     String mn = m.getName();
                     if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == String.class
-                            && (mn.equals("sendCommand") || mn.equals("sendUnsignedCommand"))
+                            && (mn.equals("sendCommand") || mn.equals("sendUnsignedCommand")
+                                || mn.equals("m_246623_")) // [DeepCraft 定制] 1.20.1 SRG
                             && !mn.contains("verify") && !mn.contains("Valid") && !mn.contains("check")) {
                         try { m.setAccessible(true); m.invoke(conn, stripped); return "{\"sent\":true,\"method\":\"conn." + mn + "\"}"; }
                         catch (Exception ignored) {}
@@ -857,7 +892,8 @@ public final class PlayerWorldHelper {
                 for (Method m : ReflectionCache.getAllMethods(conn.getClass())) {
                     String mn = m.getName();
                     if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == String.class
-                            && (mn.equals("send") || mn.equals("sendChat") || mn.equals("sendChatMessage") || mn.equals("chat"))
+                            && (mn.equals("send") || mn.equals("sendChat") || mn.equals("sendChatMessage") || mn.equals("chat")
+                                || mn.equals("m_246175_")) // [DeepCraft 定制] 1.20.1 SRG
                             && !mn.contains("verify") && !mn.contains("Valid") && !mn.contains("check") && !mn.contains("Command")) {
                         try { m.setAccessible(true); m.invoke(conn, msg); return "{\"sent\":true,\"method\":\"conn." + mn + "\"}"; }
                         catch (Exception ignored) {}

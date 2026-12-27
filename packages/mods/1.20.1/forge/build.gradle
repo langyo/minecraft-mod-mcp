@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-version = '0.4.47'
+version = '0.4.48'
 group = 'xyz.langyo'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -25,6 +25,11 @@ minecraft {
 
 repositories {
     mavenCentral()
+    // [DeepCraft 定制] 镜像兜底（本机 DNS 优先给 IPv6，官方仓库常连不上）
+    maven { url = 'https://mirrors.hit.edu.cn/bmclapi/' }
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://libraries.minecraft.net/' }
     maven {
         url = rootProject.projectDir.toPath().resolve('../../../.maven-local').toUri()
         allowInsecureProtocol = false
