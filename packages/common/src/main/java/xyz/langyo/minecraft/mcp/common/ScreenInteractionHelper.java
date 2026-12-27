@@ -1474,11 +1474,49 @@ public final class ScreenInteractionHelper {
         }
     }
 
+    private static String guiCharTypeOnFocusedTextField(Object screen, char ch, int modifiers) {
+        for (Field sf : ReflectionCache.getAllFields(screen.getClass())) {
+            if (java.lang.reflect.Modifier.isStatic(sf.getModifiers())) continue;
+            Object widget;
+            try { sf.setAccessible(true); widget = sf.get(screen); } catch (Exception e) { continue; }
+            if (widget == null) continue;
+            String widgetName = widget.getClass().getSimpleName();
+            if (!widgetName.contains("TextField") && !widgetName.contains("EditBox")) continue;
+
+            boolean focused = false;
+            for (Method fm : ReflectionCache.getAllMethods(widget.getClass())) {
+                String name = fm.getName();
+                if ((name.equals("isFocused") || name.equals("func_146206_l")) && fm.getParameterCount() == 0
+                        && fm.getReturnType() == boolean.class) {
+                    try { fm.setAccessible(true); focused = (Boolean) fm.invoke(widget); } catch (Exception ignored) {}
+                    break;
+                }
+            }
+            if (!focused) continue;
+
+            for (Method m : ReflectionCache.getAllMethods(widget.getClass())) {
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 2 && pt[0] == char.class && pt[1] == int.class) {
+                    try {
+                        m.setAccessible(true);
+                        m.invoke(widget, ch, modifiers);
+                        return "{\"charTyped\":true,\"via\":\"focusedTextField\",\"method\":\"" + m.getName() + "\"}";
+                    } catch (Exception e) {
+                        ReflectionHelper.dbg("guiCharType: focused text field " + m.getName() + " failed: " + e.getMessage());
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     public static String guiCharType(Object mc, char ch, int modifiers) {
         try {
             Object screen = getCurrentScreen(mc);
             ReflectionHelper.dbg("guiCharType: ch=" + ch + " screen=" + (screen != null ? screen.getClass().getSimpleName() : "null"));
             if (screen != null) {
+                String widgetResult = guiCharTypeOnFocusedTextField(screen, ch, modifiers);
+                if (widgetResult != null) return widgetResult;
                 for (Method m : ReflectionCache.getAllMethods(screen.getClass())) {
                     String n = m.getName();
                     Class<?>[] pt = m.getParameterTypes();
@@ -1489,21 +1527,6 @@ public final class ScreenInteractionHelper {
                             return "{\"charTyped\":true,\"method\":\"" + n + "\"}";
                         } catch (Exception e) {
                             ReflectionHelper.dbg("guiCharType: " + n + " failed: " + e.getMessage());
-                        }
-                    }
-                }
-                String charStr = String.valueOf(ch);
-                for (Method m : ReflectionCache.getAllMethods(screen.getClass())) {
-                    String n = m.getName();
-                    Class<?>[] pt = m.getParameterTypes();
-                    if ((n.equals("insertText") || n.equals("charTyped")) && m.getParameterCount() == 2
-                            && pt[0] == String.class && pt[1] == boolean.class) {
-                        try {
-                            m.setAccessible(true);
-                            m.invoke(screen, charStr, false);
-                            return "{\"charTyped\":true,\"method\":\"" + n + "(String)\"}";
-                        } catch (Exception e) {
-                            ReflectionHelper.dbg("guiCharType: " + n + "(String) failed: " + e.getMessage());
                         }
                     }
                 }
