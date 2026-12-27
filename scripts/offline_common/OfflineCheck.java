@@ -31,6 +31,7 @@ public class OfflineCheck {
             pauseByScreen();
             System.exit(failed == 0 ? 0 : 1);
         }
+        textInput();
         screens();
         ids();
         pause();
@@ -68,6 +69,27 @@ public class OfflineCheck {
         private final String text;
         public FabricText(String text) { this.text = text; }
         public String method_10851() { return text; }
+    }
+
+    public static class TextFieldWidget {
+        private boolean focused = true;
+        private String text = "old name";
+        public TextFieldWidget() {}
+        public TextFieldWidget(boolean focused) { this.focused = focused; }
+        public boolean isFocused() { return focused; }
+        public void setText(String text) { this.text = text; }
+        public boolean charTyped(char ch, int modifiers) { text += ch; return true; }
+        public String getText() { return text; }
+    }
+
+    public static class ScreenBase {
+        int insertTextCalls;
+        public void insertText(String text, boolean overwrite) { insertTextCalls++; }
+    }
+
+    public static class CreateWorldScreen extends ScreenBase {
+        private final TextFieldWidget nameField = new TextFieldWidget();
+        private final TextFieldWidget otherField = new TextFieldWidget(false);
     }
 
     /** The callback a button of 1.16 and later keeps; its method is called onPress in every naming. */
@@ -160,6 +182,21 @@ public class OfflineCheck {
         public Object screen;
         public Object level = new Object();
         public void setScreen(Object screen) { this.screen = screen; }
+    }
+
+    private static void textInput() {
+        Mc mc = new Mc();
+        CreateWorldScreen screen = new CreateWorldScreen();
+        mc.screen = screen;
+
+        equal("type_text clears the focused field", "{\"cleared\":true,\"field\":\"TextFieldWidget\"}",
+                ScreenInteractionHelper.clearFocusedTextField(mc));
+        String text = "UI Smoke Tests";
+        for (char ch : text.toCharArray()) ScreenInteractionHelper.guiCharType(mc, ch, 0);
+
+        equal("type_text reaches the focused text widget", text, screen.nameField.getText());
+        equal("type_text leaves unfocused text widgets alone", "old name", screen.otherField.getText());
+        equal("type_text does not report success through the screen no-op", 0, screen.insertTextCalls);
     }
 
     public static class PauseOfficial extends Mc {
